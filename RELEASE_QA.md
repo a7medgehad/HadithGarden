@@ -1,5 +1,10 @@
 # Hadith Garden release QA
 
+## 1.4.11 Arabic punctuation
+
+- Keep Uthmanic Hafs for supported Arabic letters and their shaping. Use the bundled Naskh font for the Arabic comma, semicolon, question mark, separators and other characters mapped to placeholders by Hafs.
+- The Chrome glyph-selection test reproduced the bad comma on 1.4.10 and passed on 1.4.11. The full Chrome, prayer and catalogue suites passed on the candidate.
+
 ## 1.4.10 typography and first-run defaults
 
 - Match Quran Tab's Uthmanic Hafs v2.2 reading font and Readex Pro interface font. Both are bundled locally; Noto Naskh Arabic covers missing Arabic glyphs.
