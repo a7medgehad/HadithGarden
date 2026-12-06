@@ -150,6 +150,8 @@ async function openGoogleChrome(profile, executablePath) {
         await page.emulateMedia({ colorScheme: 'light' });
         await page.goto('chrome://newtab/');
         await page.locator('#reader[data-urn]').waitFor();
+        assert.equal(await page.evaluate(() => chrome.i18n.getUILanguage().split('-')[0]), 'en');
+        assert.equal(await page.locator('html').getAttribute('lang'), 'en');
         const dawnGlass = await glassStyles(page);
         assert.equal(dawnGlass.length, 4);
         for (const style of dawnGlass) {
@@ -255,7 +257,8 @@ async function openGoogleChrome(profile, executablePath) {
         assert.equal(await page.locator('#markRead').getAttribute('aria-pressed'), 'false');
         const fullText = () => page.locator('#readingText').evaluate(node => ['#arabicText', '#englishText'].every(selector => {
             const text = node.querySelector(selector);
-            return text.scrollHeight === text.clientHeight && text.textContent.length > 0 && getComputedStyle(text).webkitLineClamp === 'none';
+            return getComputedStyle(text).overflowY === 'visible' &&
+                text.textContent.length > 0 && getComputedStyle(text).webkitLineClamp === 'none';
         }));
         const expand = page.locator('#expandHadith');
         await expand.waitFor();
@@ -264,14 +267,29 @@ async function openGoogleChrome(profile, executablePath) {
         await expand.press('Enter');
         assert.ok(await fullText());
         assert.equal(await expand.getAttribute('aria-expanded'), 'true');
-        assert.ok(await page.evaluate(() => document.fonts.check('30px "Garden Naskh"', 'إِنَّمَا')));
+        const fonts = await page.evaluate(async () => {
+            await Promise.all([
+                document.fonts.load('30px "Uthmanic Hafs"', 'الحمد لله'),
+                document.fonts.load('16px "Readex Pro"', 'Hadith Garden')
+            ]);
+            await document.fonts.ready;
+            const clean = name => name.replace(/["']/g, '');
+            return {
+                loaded: [...document.fonts].filter(font => font.status === 'loaded').map(font => clean(font.family)),
+                arabic: clean(getComputedStyle(document.querySelector('#arabicText')).fontFamily.split(',')[0]),
+                english: clean(getComputedStyle(document.querySelector('#englishText')).fontFamily.split(',')[0])
+            };
+        });
+        assert.equal(fonts.arabic, 'Uthmanic Hafs');
+        assert.equal(fonts.english, 'Readex Pro');
+        assert.ok(fonts.loaded.includes('Uthmanic Hafs') && fonts.loaded.includes('Readex Pro'), JSON.stringify(fonts));
         await page.setViewportSize({width:390,height:720});
         assert.ok(await fullText());
         assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight && document.documentElement.scrollWidth <= innerWidth));
         await expand.press('Enter');
         assert.equal(await fullText(), false);
         await page.setViewportSize({width:1512,height:771});
-        log('keyboard-expandable full bilingual hadith, bundled Arabic font, responsive single-page scroll');
+        log('keyboard-expandable full bilingual hadith, loaded Uthmanic Hafs and Readex Pro, responsive single-page scroll');
 
         const freshPopup = await context.newPage();
         const popupUrl = await worker.evaluate(() => chrome.action.getPopup({}));
@@ -321,9 +339,9 @@ async function openGoogleChrome(profile, executablePath) {
         assert.equal(await previewArabic.isVisible(), true);
         assert.equal(await previewEnglish.isVisible(), false);
         await frame.locator('input[name=is24h]').check();
-        await frame.locator('input[name=badge]').check();
+        assert.equal(await frame.locator('input[name=badge]').isChecked(), true);
         await frame.locator('input[name=morning]').fill('07:10');
-        await frame.locator('input[name=evening]').fill('19:10');
+        await frame.locator('input[name=evening]').fill('23:59');
         await frame.locator('input[name=fasting]').check();
         await textSize.press('End');
         await textSize.press('ArrowDown');
@@ -356,8 +374,15 @@ async function openGoogleChrome(profile, executablePath) {
         await page.evaluate(() => scrollTo(0, 0));
         await page.screenshot({path:path.join(screenshots,'night-rtl.png')});
         await page.setViewportSize({width:1280,height:800});
+        await page.locator('#search').click();
+        await page.getByRole('searchbox').fill('١٧');
+        await page.locator('#panelContent .stack button').first().click();
+        await wait(page, () => document.querySelector('#source').href.endsWith('riyadussalihin:17'));
         await checkContrast(page, 'Night');
         await page.screenshot({path:path.join(listing,'new-tab-ar.jpg'),quality:94,scale:'css'});
+        await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+        await page.screenshot({path:path.join(listing,'new-tab-ar-dawn.jpg'),quality:94,scale:'css',animations:'disabled'});
+        await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
         await page.setViewportSize({width:1512,height:771});
         const popup = await context.newPage();
         await popup.setViewportSize({width:366,height:600});
@@ -396,6 +421,9 @@ async function openGoogleChrome(profile, executablePath) {
 
         await page.locator('#settings').click();
         await frame.locator('#closeSettingsBtn').waitFor();
+        await page.setViewportSize({width:1280,height:800});
+        await page.screenshot({path:path.join(listing,'settings-ar.jpg'),quality:94,scale:'css'});
+        await page.setViewportSize({width:1512,height:771});
         await frame.locator('select[name=language]').selectOption('en');
         await textSize.press('Home');
         assert.ok(await font(previewArabic) < originalArabicSize);
@@ -420,6 +448,10 @@ async function openGoogleChrome(profile, executablePath) {
         const beforeAdhkarAr = page.viewportSize();
         await page.setViewportSize({width:1280,height:800});
         await page.screenshot({path:path.join(listing,'adhkar-ar.jpg'),quality:94,scale:'css'});
+        await page.locator('#closePanel').click();
+        await page.locator('#events').click();
+        await page.locator('.event-list li').first().waitFor();
+        await page.screenshot({path:path.join(listing,'events-ar.jpg'),quality:94,scale:'css'});
         await page.setViewportSize(beforeAdhkarAr);
         await page.locator('#closePanel').click();
         await page.locator('#settings').click();
@@ -532,8 +564,17 @@ async function openGoogleChrome(profile, executablePath) {
         log('Arabic and English search, exact reference, offline book/section preference, new tab and unrelated search result');
         await page.screenshot({path:path.join(screenshots,'dawn-desktop.png')});
         await page.setViewportSize({width:1280,height:800});
+        await page.locator('#search').click();
+        await page.getByRole('searchbox').fill('repentance a hundred times');
+        await page.locator('#panelContent .stack button').first().click();
+        await wait(page, () => document.querySelector('#source').href.endsWith('riyadussalihin:14'));
         await checkContrast(page, 'Dawn');
         await page.screenshot({path:path.join(listing,'new-tab-en.jpg'),quality:94,scale:'css'});
+        await page.locator('#settings').click();
+        await frame.locator('#closeSettingsBtn').waitFor();
+        await page.screenshot({path:path.join(listing,'settings-en.jpg'),quality:94,scale:'css'});
+        await frame.locator('#closeSettingsBtn').click();
+        await page.locator('#panel').waitFor({state:'hidden'});
         await page.setViewportSize({width:390,height:844});
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await page.screenshot({path:path.join(screenshots,'dawn-narrow.png')});
@@ -575,6 +616,9 @@ async function openGoogleChrome(profile, executablePath) {
         assert.equal(await groups.first().locator('.event-hijri').count(), await groups.first().locator('.event-gregorian').count());
         assert.match(await groups.first().locator('time').first().getAttribute('datetime'), /^\d{4}-\d{2}-\d{2}$/);
         assert.match(await groups.first().locator('.event-hijri').first().innerText(), /AH/);
+        await page.setViewportSize({width:1280,height:800});
+        await page.screenshot({path:path.join(listing,'events-en.jpg'),quality:94,scale:'css'});
+        await page.setViewportSize({width:1440,height:900});
         await page.getByRole('button', {name:'Voluntary fasting'}).press('Enter');
         assert.equal(await groups.first().isVisible(), false);
         assert.equal(await groups.last().isVisible(), true);
@@ -611,7 +655,11 @@ async function openGoogleChrome(profile, executablePath) {
         await options.close();
         const scheduled = await worker.evaluate(() => chrome.alarms.getAll());
         assert.ok(scheduled.some(a => a.name.startsWith('garden:prayer:fajr:')));
-        assert.ok(scheduled.some(a => a.name.startsWith('garden:reminder:evening:')));
+        const eveningIsAhead = await worker.evaluate(() => {
+            const now = new Date();
+            return reminderTime(23, 59, 'Asia/Dubai', now) > now;
+        });
+        assert.equal(scheduled.some(a => a.name.startsWith('garden:reminder:evening:')), eveningIsAhead);
         const badge = await worker.evaluate(async () => {
             const now = new Date();
             await updateBadge({settings:{ enabled:true, badge:true }, getNextPrayer: () => ({name:'asr', time:+now + 139 * 60000})}, now, 'ar');
@@ -742,6 +790,43 @@ async function openGoogleChrome(profile, executablePath) {
         assert.ok(resumed);
         assert.ok((await resumed.evaluate(() => chrome.alarms.getAll())).some(a => a.name.startsWith('garden:prayer:fajr:')));
         log('legacy favorite, streak, goal and timezone migration, plus schedule across worker restart');
+        const browserLocale = async (file, locale, expected) => {
+            const surface = await context.newPage();
+            await surface.addInitScript(value => {
+                if (chrome.i18n) chrome.i18n.getUILanguage = () => value;
+            }, locale);
+            await surface.goto(base + '/' + file);
+            await wait(surface, language => document.documentElement.lang === language, expected);
+            assert.equal(await surface.locator('html').getAttribute('dir'), expected === 'ar' ? 'rtl' : 'ltr');
+            return surface;
+        };
+        await resumed.evaluate(() => chrome.storage.local.set({ settings: {}, gpsOnboardingSeen: true }));
+        const arabicDefault = await browserLocale('newtab.html', 'ar-AE', 'ar');
+        await arabicDefault.locator('#reader[data-urn]').waitFor();
+        assert.equal(await arabicDefault.locator('#englishText').isVisible(), false);
+        const arabicSettings = await browserLocale('options.html', 'ar-AE', 'ar');
+        assert.equal(await arabicSettings.locator('select[name=language]').inputValue(), 'ar');
+        await arabicSettings.close();
+        const arabicPopup = await browserLocale('popup.html', 'ar-AE', 'ar');
+        await arabicPopup.locator('#planner').waitFor();
+        await arabicPopup.close();
+        await arabicDefault.close();
+        const unsupported = await browserLocale('newtab.html', 'de-DE', 'en');
+        await unsupported.locator('#reader[data-urn]').waitFor();
+        assert.equal(await unsupported.locator('#englishText').isVisible(), true);
+        await unsupported.close();
+        await resumed.evaluate(async () => {
+            const { prayerSettings } = await chrome.storage.local.get('prayerSettings');
+            await chrome.storage.local.set({ settings: { language: 'en' }, prayerSettings: { ...prayerSettings, badge: false } });
+        });
+        const savedEnglish = await browserLocale('newtab.html', 'ar-AE', 'en');
+        await savedEnglish.locator('#reader[data-urn]').waitFor();
+        assert.equal(await savedEnglish.locator('#englishText').isVisible(), true);
+        await savedEnglish.close();
+        const savedSettings = await browserLocale('options.html', 'ar-AE', 'en');
+        assert.equal(await savedSettings.locator('input[name=badge]').isChecked(), false);
+        await savedSettings.close();
+        log('fresh English Chrome, emulated Arabic across all surfaces, unsupported locale fallback, and saved language and badge preferences');
         assert.deepEqual(errors, []);
     } finally {
         await session.close();

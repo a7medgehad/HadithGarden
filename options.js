@@ -363,7 +363,7 @@ el('upload').addEventListener('change', async event => {
     ({ settings: prefs = {}, prayerSettings: prayer, extras = {} } = await chrome.storage.local.get(['settings','prayerSettings','extras']));
     prayer = prayerSettings(prayer);
     locationData = prayer.locationData || {};
-    inputs.language.value = langs.includes(prefs.language) ? prefs.language : 'en';
+    inputs.language.value = resolveLanguage(prefs.language);
     inputs.theme.value = ['light','dark'].includes(prefs.theme) ? prefs.theme : 'auto';
     inputs.fontSize.value = prefs.fontSize || 16;
     for (const key of ['enabled','playAzan','badge','globalMute','is24h']) inputs[key].checked = Boolean(prayer[key]);

@@ -7,4 +7,5 @@
 - The two Kurd recordings were supplied by the project owner for local use. Public redistribution rights for those recordings and the Sunnah.com catalogue must be confirmed before distributing the extension. The optional [Classic Adhan](https://commons.wikimedia.org/wiki/File:Adhan.ogg) recording by Aishatu98 is included as an unmodified CC0 recording.
 - The explanation links open the attributed source at [HadeethEnc.com](https://hadeethenc.com/).
 - The dawn and night wallpapers were generated with ImageGen for Hadith Garden.
-- The Arabic reading font is [Noto Naskh Arabic](https://github.com/notofonts/arabic), bundled under the SIL Open Font License in `assets/fonts/noto-naskh-OFL.txt`.
+- The Arabic reading font is [KFGQPC Uthmanic Hafs v2.2](https://qul.tarteel.ai/resources/font/245), by the King Fahd Glorious Quran Printing Complex, distributed unmodified with its embedded licence reproduced in `assets/fonts/uthmanic-hafs-license.txt`.
+- The interface and translation use [Readex Pro](https://github.com/ThomasJockin/readexpro) under the SIL Open Font License. [Noto Naskh Arabic](https://github.com/notofonts/arabic) is the Arabic fallback under the same licence. Both notices are bundled in `assets/fonts/`.

@@ -195,12 +195,11 @@ const strings = {
     linkLimit: ['Remove a link before adding another. The limit is 20.', 'امسح رابط قبل ما تضيف غيره. الحد الأقصى ٢٠ رابط.', 'Retirez un lien avant d’en ajouter un autre. Limite : 20.', 'Yeni bağlantı eklemeden önce birini kaldırın. Sınır 20.'],
     linkSaveError: ['Could not save your website links. Try again.', 'تعذّر حفظ روابط مواقعك. حاول مرة تانية.', 'Impossible d’enregistrer les liens. Réessayez.', 'Site bağlantıları kaydedilemedi. Tekrar deneyin.'],
     whatsNew: ['What’s new', 'ما الجديد', 'Nouveautés', 'Yenilikler'],
-    newSummary: ['Read adhkar in clearer cards with daily progress and optional English.', 'اقرأ الأذكار في بطاقات أوضح، مع متابعة يومية وإمكانية إخفاء الترجمة الإنجليزية.', 'Lisez les adhkar sur des fiches claires, avec suivi quotidien et traduction anglaise facultative.', 'Zikirleri daha okunaklı kartlarda, günlük ilerleme ve isteğe bağlı İngilizce çeviriyle okuyun.'],
+    newSummary: ['New reading fonts and a default interface language that follows Chrome until you choose your own.', 'خطوط جديدة للقراءة، ولغة افتراضية تتبع لغة كروم إلى أن تختار لغتك في الإعدادات.', 'De nouvelles polices de lecture et une langue par défaut qui suit Chrome jusqu’à votre choix.', 'Yeni okuma yazı tipleri ve siz seçene kadar Chrome’u izleyen varsayılan arayüz dili.'],
     textRequired: ['Select Arabic or English to display the hadith.', 'اختر العربية أو الإنجليزية لعرض الحديث.', 'Sélectionnez l’arabe ou l’anglais pour afficher le hadith.', 'Hadisi göstermek için Arapça veya İngilizceyi seçin.']
 };
 
-let lang = 'en';
-const langs = ['en', 'ar', 'fr', 'tr'];
+let lang = resolveLanguage();
 function t(key) {
     return strings[key]?.[langs.indexOf(lang)] || key;
 }
@@ -209,7 +208,7 @@ function translate(root = document) {
     for (const el of root.querySelectorAll('[data-label]')) el.setAttribute('aria-label', t(el.dataset.label));
 }
 function setLanguage(value) {
-    lang = langs.includes(value) ? value : 'en';
+    lang = resolveLanguage(value);
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     translate();

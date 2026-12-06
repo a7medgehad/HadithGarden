@@ -95,5 +95,6 @@ await cp(join(root, 'assets/garden-dawn.webp'), join(target, 'garden.webp'));
 await cp(join(root, 'site/share.jpg'), join(target, 'share.jpg'));
 await cp(join(root, 'icons/icon-128.png'), join(target, 'icon.png'));
 await cp(join(root, 'assets/fonts/noto-naskh-arabic.woff2'), join(target, 'naskh.woff2'));
-await cp(join(root, 'assets/fonts'), join(target, 'font-license'), { recursive: true, filter: src => !src.endsWith('.woff2') });
+await mkdir(join(target, 'font-license'), { recursive: true });
+await cp(join(root, 'assets/fonts/noto-naskh-OFL.txt'), join(target, 'font-license/noto-naskh-OFL.txt'));
 console.log(target);

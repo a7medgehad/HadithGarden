@@ -208,7 +208,7 @@ async function reconcile() {
         if (!alarms.has(name)) await chrome.alarms.create(name, { when });
     }
     if (!alarms.has(AUDIO_ALARM)) await chrome.alarms.create(AUDIO_ALARM, { periodInMinutes: 1 });
-    await updateBadge(engine, now, ui.language);
+    await updateBadge(engine, now, resolveLanguage(ui.language));
 }
 
 function schedule() {
@@ -221,7 +221,8 @@ async function fireAlarm(alarm) {
     const [, kind, name, epoch] = alarm.name.split(':');
     if (!['prayer', 'reminder'].includes(kind) || !Number.isFinite(+epoch) || Math.abs(alarm.scheduledTime - +epoch) > 1000 || Date.now() - +epoch > 120000) return;
     const { prefs, ui, extras } = await settings();
-    const t = translations[ui.language] || translations.en;
+    const language = resolveLanguage(ui.language);
+    const t = translations[language];
     const { firedAlarms = [] } = await chrome.storage.local.get('firedAlarms');
     if (firedAlarms.includes(alarm.name)) return;
     if (kind === 'reminder' && (name === 'fasting' ? !extras.fasting : !extras[name])) return;
@@ -231,7 +232,7 @@ async function fireAlarm(alarm) {
     if (kind === 'reminder' || prefs.notifications[name]) {
         await chrome.notifications.create(alarm.name, { type: 'basic', iconUrl: 'icons/icon-128.png',
             title: kind === 'prayer' ? t.prayer : 'Hadith Garden',
-            message: kind === 'prayer' ? `${t[name]} · ${prayerLocation(prefs, ui.language || 'en') || ''}` : t[name],
+            message: kind === 'prayer' ? `${t[name]} · ${prayerLocation(prefs, language) || ''}` : t[name],
             buttons: kind === 'prayer' ? [{ title: t.stop }] : [] }).catch(console.error);
     }
     if (kind === 'prayer' && prefs.playAzan && prefs.audioByPrayer[name] && !prefs.globalMute && prefs.muteUntil <= Date.now()) {

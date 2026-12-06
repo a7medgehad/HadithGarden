@@ -15,7 +15,7 @@ const METHODS = {
 };
 const methodDefaults = { enabled: true, playAzan: true, volume: .8, timeZone: '', locationName: '',
     calculationMethod: 'MuslimWorldLeague', asrMethod: 'Standard', highLatitudeRule: 'MiddleOfTheNight',
-    is24h: false, muteUntil: 0, globalMute: false, badge: false, hijriOffset: 0 };
+    is24h: false, muteUntil: 0, globalMute: false, badge: true, hijriOffset: 0 };
 
 const REGIONAL_METHODS = {
     AE: 'Dubai', EG: 'Egyptian', SA: 'UmmAlQura', PK: 'Karachi', BD: 'Karachi', IN: 'Karachi', AF: 'Karachi',

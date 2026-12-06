@@ -2,10 +2,10 @@
 
 ## Release files
 
-- `dist/hadith-garden-chrome-v1.4.8.zip` is the upload candidate. Do not use the legacy ZIP in the repository root.
-- `dist/chrome-v1.4.8-unpacked` is the matching local test package.
+- `dist/hadith-garden-chrome-v1.4.10.zip` is the current release candidate. Do not use the legacy ZIP in the repository root.
+- `dist/chrome-v1.4.10-unpacked` is the matching local test package.
 - `icons/icon-128.png` is the transparent 128 x 128 store icon bundled in the ZIP. The release also includes smaller PNGs for the Chrome toolbar and browser tabs.
-- `output/playwright/store/` contains 1280 x 800 English and Arabic New Tab and adhkar screenshots from the actual extension, plus the 440 x 280 small promotional tile. Check the [image requirements](https://developer.chrome.com/docs/webstore/images) before uploading.
+- `dist/hadith-garden-store-media-v1.4.9.zip` contains screenshots from the actual extension, the icon, both promotional tiles, and the bilingual listing copy. Check the [image requirements](https://developer.chrome.com/docs/webstore/images) before uploading.
 
 ## Before submitting
 

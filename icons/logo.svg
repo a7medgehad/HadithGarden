@@ -1,30 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
-    <linearGradient id="emerald" x1=".1" y1="0" x2=".86" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#267a5b"/>
-      <stop offset=".55" stop-color="#114b3a"/>
-      <stop offset="1" stop-color="#092b24"/>
+    <linearGradient id="jade" x1="12" y1="8" x2="112" y2="124" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#267858"/>
+      <stop offset=".48" stop-color="#0d4b39"/>
+      <stop offset="1" stop-color="#062c24"/>
     </linearGradient>
-    <linearGradient id="gold" x1=".15" y1="0" x2=".82" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#fff0b4"/>
-      <stop offset="1" stop-color="#cf9650"/>
+    <linearGradient id="brass" x1="24" y1="24" x2="111" y2="109" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff2ba"/>
+      <stop offset=".52" stop-color="#e8b963"/>
+      <stop offset="1" stop-color="#ae733b"/>
     </linearGradient>
-    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+    <linearGradient id="vellum" x1="64" y1="65" x2="64" y2="108" gradientUnits="userSpaceOnUse">
       <stop stop-color="#fffdf0"/>
-      <stop offset="1" stop-color="#e8d7a8"/>
+      <stop offset="1" stop-color="#f1daa4"/>
     </linearGradient>
+    <radialGradient id="shine">
+      <stop stop-color="#c8edb4" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#aee4b4" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tile"><rect x="3" y="3" width="122" height="122" rx="27"/></clipPath>
   </defs>
-  <rect x="3" y="3" width="122" height="122" rx="27" fill="url(#emerald)"/>
-  <rect x="6" y="6" width="116" height="116" rx="24" fill="none" stroke="#abcfab" stroke-opacity=".4" stroke-width="1.5"/>
-  <path d="M19 54v-6a45 45 0 0 1 90 0v6" fill="none" stroke="#d4bf81" stroke-opacity=".29" stroke-width="1.8"/>
-  <path d="M64 75c0-13-1-27 11-39" fill="none" stroke="#d5e6a4" stroke-width="4" stroke-linecap="round"/>
-  <path d="M64 58C49 60 38 49 37 35c16 0 28 8 27 23Z" fill="#83c793"/>
-  <path d="M64 49c0-17 8-26 25-29-1 15-10 29-25 29Z" fill="url(#gold)"/>
-  <path d="M23 69c17-4 31 0 41 10 10-10 24-14 41-10v31c-16-3-30 1-38 7a5 5 0 0 1-6 0c-8-6-22-10-38-7Z" fill="#0b2922" stroke="url(#gold)" stroke-width="3.2" stroke-linejoin="round"/>
-  <path d="M26 62c15-3 28 1 36 9v30c-9-7-22-10-36-8Z" fill="url(#paper)"/>
-  <path d="M102 62c-15-3-28 1-36 9v30c9-7 22-10 36-8Z" fill="#fff7d9"/>
-  <g fill="none" stroke="#587768" stroke-width="2.6" stroke-linecap="round">
-    <path d="M34 72c7 0 13 2 20 6m-20 3c6 0 12 1 17 4"/>
-    <path d="M94 72c-7 0-13 2-20 6m20 3c-6 0-12 1-17 4"/>
+  <rect x="3" y="3" width="122" height="122" rx="27" fill="url(#jade)"/>
+  <g clip-path="url(#tile)">
+    <ellipse cx="39" cy="22" rx="72" ry="63" fill="url(#shine)"/>
+    <path d="M-5 45Q42-2 123 13" stroke="#e8ffe0" stroke-opacity=".14" stroke-width="14" fill="none"/>
+    <path d="M0 111c36-16 66-12 128-40v58H0Z" fill="#06251f" opacity=".28"/>
   </g>
+  <rect x="5.5" y="5.5" width="117" height="117" rx="24.5" fill="none" stroke="#dbf1bd" stroke-opacity=".33" stroke-width="1.5"/>
+  <path d="M28 80V58c0-18 12-31 36-43 24 12 36 25 36 43v22" fill="#0c3e32" fill-opacity=".64" stroke="url(#brass)" stroke-width="2.6"/>
+  <path d="M65 30c-9 2-14 10-11 18 3 8 13 11 20 6-6 0-11-3-13-9-2-5 0-11 4-15Z" fill="url(#brass)"/>
+  <path d="m79 33 1.2 3.8L84 38l-3.8 1.2L79 43l-1.2-3.8L74 38l3.8-1.2Z" fill="#fff0b0"/>
+  <path d="M12 73c11-2 20 2 24 12-12 1-21-4-24-12Zm5-12c11 1 18 6 20 15-11 0-18-6-20-15Zm99 12c-11-2-20 2-24 12 12 1 21-4 24-12Zm-5-12c-11 1-18 6-20 15 11 0 18-6 20-15Z" fill="#89bf91"/>
+  <path d="M24 76c16-5 29-1 40 8 11-9 24-13 40-8v27c-16-4-29 0-40 8-11-8-24-12-40-8Z" fill="#0a2923" stroke="url(#brass)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M27 69c14-3 24 0 35 9v26c-11-8-21-11-35-8Zm74 0c-14-3-24 0-35 9v26c11-8 21-11 35-8Z" fill="url(#vellum)"/>
+  <path d="M34 79c7-.2 13 1.5 20 6m-20 2c6 .1 11 1.4 16 4m44-12c-7-.2-13 1.5-20 6m20 2c-6 .1-11 1.4-16 4" fill="none" stroke="#698172" stroke-width="2" stroke-linecap="round"/>
 </svg>

@@ -13,7 +13,7 @@ stage=$(mktemp -d "$PWD/dist/.build.XXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 unpacked="$stage/unpacked"
 mkdir -p "$unpacked/data"
-cp manifest.json background.js library.js strings.js prayer.js newtab.{css,html,js} options.{css,html,js} popup.{css,html,js} offscreen.{html,js} LICENSE CREDITS.md PRIVACY_POLICY.md "$unpacked/"
+cp manifest.json background.js library.js strings.js prayer.js fonts.css newtab.{css,html,js} options.{css,html,js} popup.{css,html,js} offscreen.{html,js} LICENSE CREDITS.md PRIVACY_POLICY.md "$unpacked/"
 cp -R _locales assets audio icons libs "$unpacked/"
 cp data/adhkar.json data/adhkar-LICENSE.txt "$unpacked/data/"
 cp -R data/locations "$unpacked/data/"

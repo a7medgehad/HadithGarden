@@ -8,6 +8,11 @@ test('Toolbar badge preserves hours and minutes in the compact Chrome badge', ()
 });
 const { HadeethPrayerEngine, prayerSettings, METHODS, upcomingEvents, agendaForDay, agendaLengths } = require('../prayer.js');
 
+test('Toolbar countdown defaults on without resetting a saved opt-out', () => {
+    assert.equal(prayerSettings().badge, true);
+    assert.equal(prayerSettings({ badge: false }).badge, false);
+});
+
 const dubai = { latitude: 25.2048, longitude: 55.2708, timeZone: 'Asia/Dubai', locationName: 'Dubai' };
 test('Twelve calculation methods produce valid local prayer instants', () => {
     assert.equal(Object.keys(METHODS).length, 12);
