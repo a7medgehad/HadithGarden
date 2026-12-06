@@ -146,9 +146,10 @@ function agendaForDay(engine, now, offset = 0, options) {
     const start = midnight(utcDay), end = midnight(utcDay + 86400000);
     const friday = new Date(utcDay).getUTCDay() === 5;
     const lengths = agendaLengths(options);
-    const times = engine.getRawTimes(now, offset);
-    const starts = PRAYERS.map(name => ({ name, from: +times?.[name] }))
-        .filter(({ from }) => from >= start && from < end).sort((a, b) => a.from - b.from);
+    const starts = [offset - 1, offset, offset + 1].flatMap(day => {
+        const times = engine.getRawTimes(now, day);
+        return PRAYERS.map(name => ({ name, from: +times?.[name] }));
+    }).filter(({ from }) => from >= start && from < end).sort((a, b) => a.from - b.from);
     const rows = [];
     let cursor = start;
     for (const [index, { name, from }] of starts.entries()) {

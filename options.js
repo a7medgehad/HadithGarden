@@ -276,12 +276,11 @@ async function detect() {
         else { ++cityRequest; country = ''; cityRows = []; }
         el('locationStatus').textContent = '';
         locationLabel(); updateMethod();
-        await rememberOnboarding();
     } catch {
         failed = true;
         el('locationStatus').textContent = t('gpsFailed');
-        await rememberOnboarding();
     } finally {
+        await rememberOnboarding().catch(() => status('error'));
         auto = false;
         el('allowGPS').disabled = false; el('gpsButton').disabled = false; el('manualLocation').disabled = false;
         el('country').disabled = false; el('city').disabled = !cityRows.length;
@@ -293,7 +292,8 @@ async function detect() {
 async function save(event) {
     event.preventDefault();
     if (auto) return;
-    if (!inputs.showArabic.checked && !inputs.showEnglish.checked) return status('textRequired');
+    if ((!inputs.showArabic.checked && !inputs.showEnglish.checked) ||
+        [...textEdits.values()].some(choice => !choice.showArabic && !choice.showEnglish)) return status('textRequired');
     el('saveSettingsBtn').disabled = true;
     el('closeSettingsBtn').disabled = true;
     try {

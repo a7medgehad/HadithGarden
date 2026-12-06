@@ -125,7 +125,10 @@ async function refresh() {
 }
 
 function on(id, fn) {
-    el(id).addEventListener('click', () => Promise.resolve().then(fn).catch(showError));
+    el(id).addEventListener('click', () => {
+        el('status').hidden = true;
+        Promise.resolve().then(fn).catch(showError);
+    });
 }
 
 function showError(error) {

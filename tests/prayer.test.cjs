@@ -31,6 +31,10 @@ test('Isha calculated for the previous day remains upcoming after midnight', () 
     assert.equal(isha.toISOString(), '2026-06-20T23:07:00.000Z');
     assert.deepEqual(engine.getNextPrayer(now), { name: 'isha', time: isha });
     assert.equal(engine.getNextPrayer(isha).name, 'fajr');
+    const { rows } = agendaForDay(engine, now);
+    const nightPrayer = rows.find(row => row.name === 'isha');
+    assert.equal(nightPrayer.from, +isha);
+    assert.equal(nightPrayer.to - nightPrayer.from, 35 * 60000);
 });
 test('Daylight saving, Hanafi Asr, zero coordinates, and adjustments', () => {
     const london = { latitude: 51.5, longitude: -.125, timeZone: 'Europe/London' };
