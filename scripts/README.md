@@ -1,21 +1,31 @@
-# Local catalogue maintenance
+# Build and maintenance
 
-Use the official `HadithTable.sql.gz` downloaded from Sunnah.com. Before building, prepare `data/locations/` and the two local Adhan recordings as described below. From the repository root:
+## Local extension build
+
+The release build is maintained on macOS with Bash, Node.js 22, `/usr/bin/python3`, ZIP, and unzip. The public checkout does not include the catalogue database or all build inputs:
+
+1. Obtain the official `HadithTable.sql.gz` from [Sunnah.com](https://sunnah.com/developers) and import it using the command below.
+2. Download the [GeoNames exports](https://download.geonames.org/export/dump/) `cities500.zip` and `admin1CodesASCII.txt`. Extract `cities500.txt`, then run `node scripts/locations.mjs cities500.txt admin1CodesASCII.txt` with the actual paths to the files.
+3. Supply authorized regular and Fajr MP3 recordings at `audio/azan-default.mp3` and `audio/azan-fajr.mp3`. Keep third-party inputs out of Git and check the [credits and redistribution terms](../CREDITS.md) before sharing a build.
 
 ```sh
 /usr/bin/python3 scripts/catalog.py import "$HOME/Downloads/HadithTable.sql.gz"
-/usr/bin/python3 scripts/catalog.py maintain
-/usr/bin/python3 scripts/catalog.py install-launch-agent
 ./scripts/build.sh
 ```
 
-The audit reads the generic password named `Hadith Garden Sunnah.com API` for the current macOS user from the login Keychain. The launch agent runs at login and checks every hour. It enforces the daily quota in Asia/Dubai and retries after the upstream wait. Logs are at `~/Library/Logs/HadithGarden-Catalog.log`. The catalogue database and audit checkpoints are at `~/Library/Application Support/Hadith Garden`. The default installer targets the user’s login session.
+Use **Load unpacked** at `chrome://extensions/` and select the generated `dist/chrome-v<version>-unpacked` directory. The matching Store ZIP is `dist/hadith-garden-chrome-v<version>.zip`. The version comes from `manifest.json`. Do not zip the repository root: the build stages an explicit list of runtime files.
 
-A fresh public checkout does not include the maintainer's SQL snapshot, generated city index, or the two owner-supplied Adhan MP3s. For the local Chrome build, provide the general and Fajr recordings at `audio/azan-default.mp3` and `audio/azan-fajr.mp3`, respectively. Confirm redistribution rights before sharing any package containing these files. The public website build needs none of them.
+Importing and building do not require an API key or a scheduled job. The public website and unit tests need none of the above inputs; see the [contribution guide](../CONTRIBUTING.md).
+
+## Optional catalogue maintenance
+
+Maintainers with Sunnah.com API access can run `/usr/bin/python3 scripts/catalog.py maintain` manually or run `/usr/bin/python3 scripts/catalog.py install-launch-agent` to install the scheduled macOS job.
+
+The audit reads the generic password named `Hadith Garden Sunnah.com API` for the current macOS user from the login Keychain. The launch agent runs at login and checks every hour. It enforces the daily quota in Asia/Dubai and retries after the upstream wait. Logs are at `~/Library/Logs/HadithGarden-Catalog.log`. The catalogue database and audit checkpoints are at `~/Library/Application Support/Hadith Garden`. The default installer targets the user’s login session.
 
 If automated download is refused, move the newer provider download into `~/Library/Application Support/Hadith Garden/incoming/HadithTable.sql.gz` for the launch agent to pick up. The manual import command can read the file directly from Downloads. The import checks a candidate before replacing data. The next packaging run includes the accepted data and recent verified corrections. An installed extension sees catalogue changes after reloading an updated unpacked build.
 
-To recreate the bundled city catalogue, download `cities500.zip` and `admin1CodesASCII.txt` from GeoNames, extract the tab-separated file and run `node scripts/locations.mjs cities500.txt admin1CodesASCII.txt`. The build uses only an explicit runtime file list.
+## Icons and listing media
 
 To regenerate the Chrome PNG icons from the SVG marks, run `node scripts/render-icons.cjs` with Playwright available. `HADITH_PLAYWRIGHT` can point to the installed Playwright module and `HADITH_GOOGLE_CHROME` to a local Chrome executable. The release build uses the checked-in PNGs and does not require Playwright.
 

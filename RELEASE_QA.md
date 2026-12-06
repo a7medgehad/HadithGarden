@@ -9,13 +9,13 @@
 
 - Match Quran Tab's Uthmanic Hafs v2.2 reading font and Readex Pro interface font. Both are bundled locally; Noto Naskh Arabic covers missing Arabic glyphs.
 - Default the interface to Chrome's UI language for Arabic, English, French and Turkish. Other languages fall back to English. A saved setting takes precedence.
-- Enable the Chrome toolbar countdown by default once prayer times are configured, without overriding a saved opt-out. This local release does not replace the 1.4.9 Store submission.
+- Enable the Chrome toolbar countdown by default once prayer times are configured, without overriding a saved opt-out.
 
 ## 1.4.9 new brand and store media
 
 - Added the emerald book, crescent and garden arch mark in the New Tab header, popup, Chrome toolbar, notifications and Store icon. Checked PNG sizes and transparency, including the simplified toolbar-size artwork.
 - Passed the Google Chrome regression suite and captured eight 1280 x 800 listing screenshots across Arabic/English and dawn/night. The release media includes text-free 440 x 280 and 1400 x 560 promo tiles, bilingual copy and the existing Store, homepage, privacy and support links.
-- The package contains 44,896 hadith in 15 collections. The publisher confirmed they have permission to publish the catalogue and the owner-supplied Adhan recordings. No separate permission request was sent.
+- The 1.4.9 package contains 44,896 hadith in 15 collections. See [source and media credits](CREDITS.md) for third-party attribution and terms.
 
 ## 1.4.8 adhkar and discoverability
 
@@ -69,9 +69,9 @@
 - Tested Chrome's real geolocation API with browser-emulated positions and permission grant/denial. Verified Dubai and Makkah city matching, manual Cairo to current location, regional method changes, and preservation of a manual method. No physical-location accuracy claim is made; the displayed place is an offline nearest-city estimate.
 - Verified Fajr and regular Adhan alarms, default recordings, stop and temporary mute, custom audio, service worker restart, and migration. Seven prayer and five catalogue unit tests passed.
 
-## Before public submission
+## Checks for future public submissions
 
 - Confirm written authorization to redistribute the bundled full Sunnah.com catalogue and translations. The API access emails do not establish public redistribution rights. See [Sunnah.com reproduction terms](https://sunnah.com/about).
 - Confirm public redistribution rights for the two owner-supplied Kurd Adhan recordings, or replace them with authorized recordings before publishing.
 - Update the listing copy for the current release; provide the privacy policy URL and disclose on-device location handling in the Developer Dashboard. See the [Chrome Web Store user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq).
-- This build is for local acceptance until those publication requirements are confirmed. It has not been uploaded to the Chrome Web Store.
+- Verify the live listing version separately from the Developer Dashboard, and check that the English and Arabic screenshots are visible in the public galleries.

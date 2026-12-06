@@ -1,0 +1,17 @@
+name: Feature or accessibility request
+description: Suggest an improvement to Hadith Garden
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Explain the problem or barrier in your own words
+    validations:
+      required: true
+  - type: textarea
+    id: improvement
+    attributes:
+      label: What would improve it?
+      description: Include a workflow or example if you have one
+    validations:
+      required: true

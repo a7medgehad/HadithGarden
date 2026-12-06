@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security issue privately
+    url: https://github.com/a7medgehad/HadithGarden/security/advisories/new
+    about: Use private reporting for vulnerabilities or personal data exposure
+  - name: Installation and frequently asked questions
+    url: https://a7medgehad.github.io/HadithGarden/#faq
+    about: Find installation links and answers in English or Arabic

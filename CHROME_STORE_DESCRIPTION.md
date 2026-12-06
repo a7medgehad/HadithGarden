@@ -47,9 +47,9 @@ Use `output/playwright/store/`. For each language, lead with the matching `new-t
 
 ## What's new
 
-**English:** A new garden icon and refreshed visuals, clearer morning and evening adhkar, and a prayer planner that includes Isha when its calculated time falls after midnight.
+**English (1.4.11):** Arabic commas, semicolons, and question marks now display correctly in the reading card without changing the hadith text.
 
-**العربية:** أيقونة جديدة وتصميم محدّث، وبطاقات أوضح لأذكار الصباح والمساء، وجدول صلاة يعرض العشاء إذا كان وقتها المحسوب بعد منتصف الليل.
+**العربية (1.4.11):** تظهر الفواصل وعلامات الاستفهام العربية بشكل صحيح في بطاقة القراءة دون تغيير نص الحديث.
 
 ## Share after publication
 

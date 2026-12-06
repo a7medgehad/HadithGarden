@@ -1,143 +1,41 @@
-# 🌿 Hadith Garden - Chrome Extension
+<p align="center"><img src="icons/icon-128.png" width="96" height="96" alt="Hadith Garden: an open book under a crescent"></p>
 
-## Version 1.4.10
+# Hadith Garden | جنة الأحاديث
 
-The Chrome New Tab reads the local Sunnah.com snapshot offline. One hadith from the selected collection appears when a tab is opened or reactivated, with inline expansion for longer texts. The same page provides prayer times, Adhan, favorites, morning and evening adhkar with optional English translation, and Hijri events. The interface defaults to the Chrome UI language when supported, or English otherwise. A saved language selection takes precedence. See [catalogue maintenance and build instructions](scripts/README.md) and [data and media credits](CREDITS.md). To load a local build, select `dist/chrome-v1.4.10-unpacked` using **Load unpacked** on `chrome://extensions`. See the [store and website launch checklist](CHROME_WEB_STORE_UPLOAD_INSTRUCTIONS.md).
+A free Chrome extension that puts one hadith, local prayer times, and daily adhkar on your New Tab page.
 
-<details>
-<summary>Original project overview</summary>
+[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/hadith-garden/hobhdiokpgjknoegmobidndniapmcena) · [Official website](https://a7medgehad.github.io/HadithGarden/) · [اقرأ بالعربية](README.ar.md)
 
+![Hadith Garden in dawn mode with an Arabic hadith, English translation, and Dubai prayer times](docs/images/new-tab.jpg)
 
-Transform your new tab into a peaceful Islamic garden experience featuring the complete collection of 1,896 authentic hadith from Riyāḍ al-Ṣāliḥīn (The Gardens of the Righteous).
+## Get started
 
-## ✨ Features
+1. Select **Add to Chrome** on the [official listing](https://chromewebstore.google.com/detail/hadith-garden/hobhdiokpgjknoegmobidndniapmcena). Hadith Garden replaces Chrome's New Tab page.
+2. Open a new tab to read a hadith. Use the reading source control to choose a collection, or expand a longer text in place.
+3. For prayer times, open **Settings → Location**. Choose a city manually or select **Use my location**. Pin the extension in Chrome to see the countdown badge.
 
-### 📖 Complete Authentic Collection
-- **1,896 Hadith** scraped directly from sunnah.com
-- **Sequential Reading** that remembers your exact position
-- **Authentic Sources** with direct links using format `riyadussalihin:1` through `:1896`
-- **Offline Capability** - works without internet connection
+## What you can do
 
-### 🌍 Bilingual Support
-- **Arabic Text** with proper RTL support and authentic typography
-- **English Translations** for comprehensive understanding
-- **Interface Localization** - complete Arabic/English switching
-- **Cultural Authenticity** with proper Arabic numbering
+- **Read offline.** Browse Riyad as-Salihin, Sahih al-Bukhari, Sahih Muslim, and other bundled collections. Search Arabic or English, save favorites, mark a hadith as read, and follow its source reference.
+- **Follow local prayer times.** Check the next prayer countdown and set your calculation method. Enable or mute Adhan playback and configure reminders.
+- **Keep up with adhkar and Hijri dates.** Count morning, evening, and personal adhkar. See upcoming Hijri occasions and voluntary fasting dates with Gregorian equivalents. Calculated dates may differ from local sightings.
+- **Choose your reading setup.** Use dawn, dark, or system appearance; adjust text size and translation; and switch between Arabic, English, French, and Turkish. The initial language follows Chrome when supported, with English as the fallback.
 
-### 🔍 Advanced Search
-- **Full-Text Search** across all 1,896 hadith
-- **Language Filtering** - Arabic only, English only, or both
-- **Instant Results** with preview text
-- **Keyboard Shortcuts** - `/` or `Ctrl+K` to search
+Search with `/` and navigate hadith with the arrow keys when focus is outside the reading text and form controls.
 
-### 🎯 Progress Tracking
-- **Daily Reading Goals** (1-20 hadith per day)
-- **Reading Streaks** with consecutive day tracking
-- **Islamic Achievements** for reaching milestones
-- **Progress Visualization** with beautiful cards
+## Privacy and sources
 
-### 🎨 Beautiful Design
-- **Islamic Garden Theme** with elegant green palette
-- **Responsive Layout** works on all screen sizes
-- **Dark/Light Themes** with automatic system detection
-- **Smooth Animations** that respect accessibility preferences
+Preferences, reading progress, favorites, and location stay in your Chrome profile; they do not sync across devices. Location access is optional. Hadith reading and prayer calculations work on-device; opening a source link requires internet access.
 
-## 🚀 Installation
+See the public privacy policy in [English](https://a7medgehad.github.io/HadithGarden/privacy/) or [Arabic](https://a7medgehad.github.io/HadithGarden/ar/privacy/) and the [source and media credits](CREDITS.md). Hadith records come from the Sunnah.com catalogue; refer to each record's source and grading where available.
 
-### Chrome Web Store
-1. Visit the [Chrome Web Store](https://chrome.google.com/webstore)
-2. Search for "Hadith Garden"
-3. Click "Add to Chrome"
+## Develop and contribute
 
-### Manual Installation
-1. Download the latest release
-2. Extract the ZIP file
-3. Open `chrome://extensions/` in Chrome
-4. Enable "Developer mode"
-5. Click "Load unpacked" and select the extracted folder
+The public checkout contains the Manifest V3 source, but not all inputs needed for a distributable extension. For a local build, see [build and catalogue maintenance](scripts/README.md). The website and unit tests do not require those inputs.
 
-## ⌨️ Keyboard Shortcuts
+- [Contribution and testing guide](CONTRIBUTING.md)
+- [Report a bug or suggest a feature](https://github.com/a7medgehad/HadithGarden/issues/new/choose)
+- [Report a security issue privately](SECURITY.md)
+- [Changelog](CHANGELOG.md) and [release checklist](CHROME_WEB_STORE_UPLOAD_INSTRUCTIONS.md)
 
-- `Space` - Next hadith
-- `←` - Previous hadith
-- `/` or `Ctrl+K` - Open search
-- `F` - Toggle favorites
-- `Esc` - Close modals
-
-## 🛠️ Development
-
-### Project Structure
-```
-├── manifest.json           # Extension configuration
-├── newtab.html             # Main new tab page
-├── newtab.css              # Styling and themes
-├── newtab.js               # Core functionality
-├── options.html            # Settings page
-├── localization.js         # Arabic/English translations
-├── gamification.js         # Progress tracking
-├── data/
-│   └── riyadussalihin.json # Complete hadith collection
-└── icons/
-    ├── icon-*.png          # Chrome icon sizes
-    ├── logo-small.svg     # Simplified toolbar mark
-    └── logo.svg           # Full brand mark
-```
-
-### Technologies Used
-- **Manifest V3** - Latest Chrome extension standard
-- **Vanilla JavaScript** - No frameworks for performance
-- **CSS Grid/Flexbox** - Modern responsive layouts
-- **Chrome Storage API** - Local data persistence
-- **System Fonts** - Arabic Typesetting, Times New Roman
-
-### Key Features Implementation
-- **Chrome Storage Integration** - All data synced across devices
-- **Offline First** - Complete functionality without internet
-- **Accessibility** - Keyboard navigation and screen reader support
-- **Performance Optimized** - Fast loading and minimal memory usage
-
-## 📊 Data Storage
-
-All user data is stored locally using Chrome's storage API:
-
-- **Reading Position** - Exact hadith continuation point
-- **Favorites** - Saved hadith with full text
-- **Settings** - Language, theme, display preferences
-- **Progress** - Reading streaks, achievements, daily goals
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-### Guidelines
-- Maintain Islamic values and cultural sensitivity
-- Ensure Arabic text displays correctly
-- Test thoroughly across different screen sizes
-- Follow existing code style and structure
-
-## 📜 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- **Hadith Source**: Riyāḍ al-Ṣāliḥīn by Imam An-Nawawi
-- **Islamic Scholarship** for authentic translations
-- **Open Source Community** for tools and libraries used
-
-## 📞 Support
-
-- **Issues**: Report bugs and request features on GitHub
-- **Documentation**: Check the installation guide for common solutions
-- **Community**: Join discussions about Islamic applications
-
----
-
-*"The example of a believer who recites the Quran is like that of a citron; its taste is good and its scent is good." - Prophet Muhammad (ﷺ)*
-
-**Transform your browsing into moments of spiritual reflection** 🌿
-</details>
+Project code is provided under the [MIT License](LICENSE). Third-party content, fonts, and recordings are governed by their applicable terms; see [Credits](CREDITS.md).

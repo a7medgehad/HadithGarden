@@ -5,10 +5,21 @@ All notable changes to the Hadith Garden browser extension will be documented in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation
+- Rewrote the English and Arabic GitHub guides and clarified build prerequisites, support, and private security reporting.
+
 ## [1.4.11] - 2026-12-06
 
 ### Fixed
 - Render Arabic commas and other punctuation with the bundled Naskh fallback when the Hafs font provides only a placeholder. Hadith text and Hafs letterforms remain unchanged.
+
+## [1.4.10] - 2026-12-06
+
+### Changed
+- Added bundled Uthmanic Hafs and Readex Pro fonts.
+- Defaulted the interface language to Chrome's supported UI language and enabled the prayer countdown badge by default without overriding saved choices.
 
 ## [1.0.2] - 2024-08-14
 
