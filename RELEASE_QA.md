@@ -1,5 +1,17 @@
 # Hadith Garden release QA
 
+## 1.4.10 typography and first-run defaults
+
+- Match Quran Tab's Uthmanic Hafs v2.2 reading font and Readex Pro interface font. Both are bundled locally; Noto Naskh Arabic covers missing Arabic glyphs.
+- Default the interface to Chrome's UI language for Arabic, English, French and Turkish. Other languages fall back to English. A saved setting takes precedence.
+- Enable the Chrome toolbar countdown by default once prayer times are configured, without overriding a saved opt-out. This local release does not replace the 1.4.9 Store submission.
+
+## 1.4.9 new brand and store media
+
+- Added the emerald book, crescent and garden arch mark in the New Tab header, popup, Chrome toolbar, notifications and Store icon. Checked PNG sizes and transparency, including the simplified toolbar-size artwork.
+- Passed the Google Chrome regression suite and captured eight 1280 x 800 listing screenshots across Arabic/English and dawn/night. The release media includes text-free 440 x 280 and 1400 x 560 promo tiles, bilingual copy and the existing Store, homepage, privacy and support links.
+- The package contains 44,896 hadith in 15 collections. The publisher confirmed they have permission to publish the catalogue and the owner-supplied Adhan recordings. No separate permission request was sent.
+
 ## 1.4.8 adhkar and discoverability
 
 - Verified in Google Chrome that morning, evening and personal adhkar are separate, counters reset and persist when switching sections, and personal entries can be added and removed. Arabic-only display omits both English translation and English source notes, and enabling English shows them with left-to-right text and collapsible notes. Reviewed night, dawn and narrow layouts.

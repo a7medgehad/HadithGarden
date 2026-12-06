@@ -763,9 +763,10 @@ async function renderPrefs() {
     const stored = await chrome.storage.local.get(['settings','prayerSettings']);
     const oldPrefs = prefs;
     prefs = stored.settings || {};
-    const languageChanged = (prefs.language || 'en') !== lang;
+    const language = resolveLanguage(prefs.language);
+    const languageChanged = language !== lang;
     const previousText = hadithTextPreferences(oldPrefs, lang);
-    setLanguage(prefs.language);
+    setLanguage(language);
     const nextText = hadithTextPreferences(prefs, lang);
     const appearanceChanged = languageChanged || !engine || oldPrefs.fontSize !== prefs.fontSize ||
         previousText.showArabic !== nextText.showArabic || previousText.showEnglish !== nextText.showEnglish;
@@ -896,7 +897,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     }
 });
 (async () => {
-    translate();
+    setLanguage();
     el('readingErrorText').textContent = t('loading');
     el('readingError').hidden = false;
     el('retry').hidden = true;

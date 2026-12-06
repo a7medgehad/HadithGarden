@@ -36,7 +36,20 @@ Hadith Garden replaces the default Chrome New Tab page. Your reading activity, f
 
 ## Listing assets
 
-Use `output/playwright/store/`. Lead with the matching locale's `new-tab-en.jpg` or `new-tab-ar.jpg`, then use the matching adhkar screenshot. Upload `small-promo.jpg` as the 440 × 280 promotional tile, not as a screenshot. The extension icon is `icons/icon-128.png`.
+Use `output/playwright/store/`. For each language, lead with the matching `new-tab-*.jpg`, then add `adhkar-*.jpg`, `events-*.jpg`, and `settings-*.jpg`. These are images of the release running in Chrome, at 1280 × 800. Upload the text-free `small-promo.jpg` (440 × 280) and optional `marquee-promo.jpg` (1400 × 560) in the promotional image fields. The store icon is `icons/icon-128.png`.
+
+## Listing links
+
+- Homepage: https://a7medgehad.github.io/HadithGarden/
+- Privacy policy: https://a7medgehad.github.io/HadithGarden/privacy/
+- Support: https://github.com/a7medgehad/HadithGarden/issues
+- Existing listing: https://chromewebstore.google.com/detail/hadith-garden/hobhdiokpgjknoegmobidndniapmcena
+
+## What's new
+
+**English:** A new garden icon and refreshed visuals, clearer morning and evening adhkar, and a prayer planner that includes Isha when its calculated time falls after midnight.
+
+**العربية:** أيقونة جديدة وتصميم محدّث، وبطاقات أوضح لأذكار الصباح والمساء، وجدول صلاة يعرض العشاء إذا كان وقتها المحسوب بعد منتصف الليل.
 
 ## Share after publication
 

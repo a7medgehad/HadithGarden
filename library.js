@@ -1,4 +1,12 @@
 const DEFAULT_COLLECTION = 'riyadussalihin';
+const langs = ['en', 'ar', 'fr', 'tr'];
+
+function resolveLanguage(saved, browser = globalThis.chrome?.i18n?.getUILanguage?.()) {
+    const base = code => typeof code === 'string' ? code.trim().toLowerCase().split(/[-_]/)[0] : '';
+    const preference = base(saved);
+    const detected = base(browser);
+    return langs.includes(preference) ? preference : langs.includes(detected) ? detected : 'en';
+}
 
 async function localJson(path) {
     const response = await fetch(chrome.runtime.getURL(path));

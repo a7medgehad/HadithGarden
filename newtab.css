@@ -1,9 +1,3 @@
-@font-face {
-    font-family: 'Garden Naskh';
-    src: url('assets/fonts/noto-naskh-arabic.woff2') format('woff2');
-    font-weight: 400 700;
-    font-display: swap;
-}
 :root {
     color-scheme: light;
     --ink: #143c30;
@@ -27,7 +21,7 @@
     --background: #e8eddf;
     --photo: url('assets/garden-dawn.webp');
     --shade: linear-gradient(180deg, #edecdc50, transparent 60%, #e8eddf);
-    font: 16px/1.5 Charter, Georgia, serif;
+    font: 16px/1.5 var(--ui-font);
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -55,7 +49,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { isolation: isolate; margin: 0; background: var(--background); color: var(--ink); min-height: 100vh; }
+body { isolation: isolate; margin: 0; background: var(--background); color: var(--ink); min-height: 100vh; font: inherit; }
 .garden { position: fixed; inset: 0; z-index: -1; background: var(--shade), var(--photo) center 40% / cover no-repeat; }
 .masthead { min-height: 74px; padding: .75rem clamp(1.1rem,4vw,4rem); display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
 h1, h2, p { margin: 0; }
@@ -104,8 +98,8 @@ h2 { font-size: 1.22rem; }
 .reference { margin-inline-start: auto; }
 #reference { color: var(--muted); font-size: .95rem; }
 .reading-text { max-inline-size: 52rem; inline-size: 100%; margin-inline: auto; overflow-wrap: anywhere; }
-.hadith-ar { font-family: 'Garden Naskh', 'Geeza Pro', 'Times New Roman', serif; white-space: pre-line; font-size: calc(var(--reading-size, 1) * 1.9rem); line-height: 1.72; text-align: center; }
-.hadith-en { white-space: pre-line; font-size: calc(var(--reading-size, 1) * 1.13rem); line-height: 1.62; text-align: start; }
+.hadith-ar { font-family: var(--reading-arabic-font); white-space: pre-line; font-size: calc(var(--reading-size, 1) * 1.9rem); line-height: 1.72; text-align: center; }
+.hadith-en { font-family: var(--ui-font); white-space: pre-line; font-size: calc(var(--reading-size, 1) * 1.13rem); line-height: 1.62; text-align: start; }
 .hadith-ar:not([hidden]) + .hadith-en:not([hidden]) { border-block-start: 1px solid var(--line); margin-block-start: .65rem; padding-block-start: .45rem; }
 .reading-text.preview :is(.hadith-ar, .hadith-en) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .reader .expand-hadith { justify-self: center; display: flex; align-items: center; gap: .6rem; border-radius: 999px; color: var(--accent); font-size: .88rem; font-weight: 700; }
@@ -184,7 +178,7 @@ button:disabled { opacity: .6; cursor: wait; }
 .adhkar-card progress { display: block; width: 100%; height: .35rem; accent-color: var(--accent); }
 .adhkar-card p { margin: 0; text-align: start; white-space: pre-line; overflow-wrap: anywhere; }
 .adhkar-text { font-size: 1.17rem; line-height: 1.75; }
-.adhkar-text:is([lang="ar"], :dir(rtl)) { font-family: 'Garden Naskh', Amiri, serif; font-size: 1.46rem; line-height: 1.8; }
+.adhkar-text:is([lang="ar"], :dir(rtl)) { font-family: var(--reading-arabic-font); font-size: 1.46rem; line-height: 1.8; }
 .adhkar-translation { font-size: .95rem; line-height: 1.65; color: var(--muted); border-block-start: 1px solid var(--line); padding-block-start: .6rem; }
 .adhkar-source { font-size: .82rem; color: var(--muted); }
 .adhkar-source summary { cursor: pointer; width: fit-content; }

@@ -19,10 +19,8 @@ To recreate the bundled city catalogue, download `cities500.zip` and `admin1Code
 
 To regenerate the Chrome PNG icons from the SVG marks, run `node scripts/render-icons.cjs` with Playwright available. `HADITH_PLAYWRIGHT` can point to the installed Playwright module and `HADITH_GOOGLE_CHROME` to a local Chrome executable. The release build uses the checked-in PNGs and does not require Playwright.
 
-After `node tests/chrome-e2e.cjs` generates the listing screenshots, use FFmpeg to generate the 440 × 280 promotional tile:
+After `node tests/chrome-e2e.cjs` generates the listing screenshots, run the FFmpeg-based art script for both promotional tiles and the website's share preview. It crops the existing dawn artwork without adding logos or text.
 
 ```sh
-ffmpeg -y -i assets/garden-dawn.webp -i icons/icon-128.png \
-  -filter_complex '[0:v]scale=440:280:force_original_aspect_ratio=increase,crop=440:280,eq=brightness=-0.12[bg];[1:v]scale=118:118[logo];[bg][logo]overlay=(W-w)/2:(H-h)/2' \
-  -frames:v 1 -q:v 3 output/playwright/store/small-promo.jpg
+bash scripts/render-store-art.sh
 ```

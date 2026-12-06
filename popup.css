@@ -9,7 +9,7 @@
     --wash: #dcece0;
     --focus: #a04d00;
     --hero: linear-gradient(125deg, #102f27e8, #144b3cd9 60%, #102f27bc), url('assets/garden-dawn.webp');
-    font: 14px/1.4 Charter, Georgia, serif;
+    font: 14px/1.4 var(--ui-font);
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -25,7 +25,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { width: 366px; margin: 0; color: var(--ink); background: var(--paper); }
+body { width: 366px; margin: 0; color: var(--ink); background: var(--paper); font: inherit; }
 h1, h2, p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; border-radius: .55rem; padding: .3rem .55rem; border: 1px solid var(--line); background: var(--card); }
 button:hover:not(:disabled) { border-color: var(--accent); }
