@@ -1,54 +1,13 @@
 # Privacy Policy for Hadith Garden Tab
 
-**Effective Date: August 8, 2025**
+**Last updated: December 6, 2026**
 
-Hadith Garden Tab is a free, open-source Chrome extension that replaces the new tab page with a sequential hadith from Riyāḍ al-Ṣāliḥīn.
+Hadith Garden Tab is a free, open-source Chrome extension that replaces the new tab page with a sequential hadith from your selected collection.
 
-## Data Collection
+## Local storage and optional location
 
-- We do not collect, store, transmit, or sell any personal or identifiable information.
-- All hadith content is stored locally within the extension package in a static JSON file.
-- The extension only stores user preferences (such as language, theme, current hadith index, and favorites) using Chrome's local storage.
+The extension stores your reading preferences and progress, favorites, prayer settings, selected location, reminders, personal adhkar, and quick links in the browser profile. Imported audio is stored in the profile's IndexedDB.
 
-**This data never leaves your device.**
+Location access is optional. Hadith Garden asks Chrome for your position only when you click **Use my location**. You can choose a city manually instead. When you save a detected position, the coordinates and nearest-city label are stored locally for prayer calculations until you replace the location. Prayer calculations, nearest-city and timezone lookup, and hadith reading work on the device.
 
-## Data Usage
-
-- The extension operates entirely offline once installed.
-- No data is sent to any server or third party.
-- All hadith content is bundled within the extension and does not require internet access to display.
-
-## Third-Party Services
-
-- This extension does not use third-party analytics, tracking, or advertising services.
-- External links to sunnah.com are provided for reference only and are optional to use.
-
-## Data Storage
-
-All user data is stored locally using Chrome's storage API and includes:
-- Current reading position in the hadith collection
-- Language preference (Arabic/English)
-- Theme settings (light/dark mode)
-- Font size preferences
-- Favorite hadith bookmarks
-- Daily reading goals and progress tracking
-
-## Your Consent
-
-By using Hadith Garden Tab, you agree to this privacy policy.
-
-## Contact
-
-If you have any questions about this privacy policy, you can contact:
-
-**Ahmed Gehad**  
-Email: a7medgehad@gmail.com  
-GitHub: https://github.com/a7medgehad/HadithGarden
-
-## Changes to This Policy
-
-We may update this privacy policy from time to time. Any changes will be posted in this document with an updated effective date.
-
----
-
-*Last updated: August 8, 2025*
+Hadith Garden does not transmit your saved reading history or location. If you open an external source link, your browser requests the reference shown in the link from that provider. Copying or sharing a hadith passes the text and reference to the browser's clipboard or sharing feature.

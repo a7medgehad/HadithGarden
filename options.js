@@ -1,525 +1,401 @@
-// Hadeeth Garden Tab - Options/Settings Script
-class HadeethGardenOptions {
-    constructor() {
-        this.settings = {
-            showArabic: true,
-            showEnglish: true,
-            fontSize: 16,
-            theme: 'auto',
-            language: 'en'
-        };
-        this.notificationSettings = {
-            enabled: false,
-            time: '09:00'
-        };
-        this.favorites = [];
-        this.hadithData = [];
-        this.init();
-    }
+const el = id => document.getElementById(id);
+const form = el('settingsForm');
+const inputs = form.elements;
+const mode = new URLSearchParams(location.search);
+const dialog = el('onboarding');
+const media = matchMedia('(prefers-color-scheme: dark)');
+let prefs = {};
+let prayer;
+let extras;
+let locationData = {};
+let country = '';
+let cityRows = [];
+let cityRequest = 0;
+let previewBusy = false;
+let auto = false;
+let locationRequest = 0;
+const textEdits = new Map();
+const embedded = mode.has('panel') && parent !== window;
+new ResizeObserver(([entry]) => {
+    document.documentElement.style.setProperty('--settings-header-height', `${entry.target.offsetHeight}px`);
+}).observe(document.querySelector('.settings-header'));
+let toast;
 
-    async init() {
-        try {
-            // Initialize localization first
-            this.localization = new HadeethLocalization();
-            
-            await this.loadHadithData();
-            await this.loadSettings();
-            await this.loadNotificationSettings();
-            
-            // Set language after loading settings
-            this.localization.setLanguage(this.settings.language);
-            this.localization.updateAllTranslations();
-            
-            await this.loadFavorites();
-            await this.updateProgressInfo();
-            this.setupEventListeners();
-            this.updateUI();
-            
-            // Initialize Feather icons
-            if (typeof feather !== 'undefined') {
-                feather.replace();
-            }
-        } catch (error) {
-            console.error('Failed to initialize options:', error);
-            const errorMessage = this.localization ? 
-                this.localization.t('messages.error.loadSettings') : 
-                'Failed to load settings. Please try again.';
-            this.showNotification(errorMessage, 'error');
-        }
-    }
-
-    async loadHadithData() {
-        try {
-            const response = await fetch(chrome.runtime.getURL('data/riyadussalihin.json'));
-            if (!response.ok) {
-                throw new Error(`Failed to load hadith data: ${response.status}`);
-            }
-            this.hadithData = await response.json();
-        } catch (error) {
-            console.error('Error loading hadith data:', error);
-            throw error;
-        }
-    }
-
-    async loadSettings() {
-        try {
-            const result = await chrome.storage.local.get(['settings']);
-            if (result.settings) {
-                this.settings = { ...this.settings, ...result.settings };
-            }
-        } catch (error) {
-            console.error('Failed to load settings:', error);
-        }
-    }
-
-    async loadFavorites() {
-        try {
-            const result = await chrome.storage.local.get(['favorites']);
-            this.favorites = result.favorites || [];
-        } catch (error) {
-            console.error('Failed to load favorites:', error);
-            this.favorites = [];
-        }
-    }
-
-    async loadNotificationSettings() {
-        try {
-            const result = await chrome.storage.local.get(['notificationSettings']);
-            if (result.notificationSettings) {
-                this.notificationSettings = { ...this.notificationSettings, ...result.notificationSettings };
-            }
-        } catch (error) {
-            console.error('Failed to load notification settings:', error);
-        }
-    }
-
-    async updateProgressInfo() {
-        try {
-            const result = await chrome.storage.local.get(['currentIndex']);
-            const currentIndex = result.currentIndex || 0;
-            const totalHadiths = this.hadithData.length;
-            const progressPercentage = Math.round((currentIndex / totalHadiths) * 100);
-
-            document.getElementById('currentHadithNumber').textContent = currentIndex + 1;
-            document.getElementById('totalHadiths').textContent = totalHadiths;
-            document.getElementById('progressPercentage').textContent = `${progressPercentage}%`;
-            
-            const progressFill = document.getElementById('progressFill');
-            progressFill.style.width = `${progressPercentage}%`;
-            
-            document.getElementById('favoritesCount').textContent = this.favorites.length;
-        } catch (error) {
-            console.error('Error updating progress info:', error);
-        }
-    }
-
-    updateUI() {
-        // Update display settings
-        document.getElementById('showArabic').checked = this.settings.showArabic;
-        document.getElementById('showEnglish').checked = this.settings.showEnglish;
-        document.getElementById('fontSize').value = this.settings.fontSize;
-        document.getElementById('fontSizeValue').textContent = `${this.settings.fontSize}px`;
-
-        // Update theme settings
-        const themeInputs = document.querySelectorAll('input[name="theme"]');
-        themeInputs.forEach(input => {
-            input.checked = input.value === this.settings.theme;
-        });
-
-        // Update language settings
-        const languageInputs = document.querySelectorAll('input[name="language"]');
-        languageInputs.forEach(input => {
-            input.checked = input.value === this.settings.language;
-        });
-
-        // Update notification settings
-        document.getElementById('notificationsEnabled').checked = this.notificationSettings.enabled;
-        document.getElementById('notificationTime').value = this.notificationSettings.time;
-        
-        // Show/hide notification time based on enabled state
-        const timeGroup = document.getElementById('notificationTimeGroup');
-        timeGroup.style.display = this.notificationSettings.enabled ? 'block' : 'none';
-
-        // Apply current theme to options page
-        this.applyTheme();
-    }
-
-    applyTheme() {
-        const { theme } = this.settings;
-        const body = document.body;
-        
-        if (theme === 'dark') {
-            body.setAttribute('data-theme', 'dark');
-        } else if (theme === 'light') {
-            body.removeAttribute('data-theme');
-        } else if (theme === 'auto') {
-            // Use system preference
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (prefersDark) {
-                body.setAttribute('data-theme', 'dark');
-            } else {
-                body.removeAttribute('data-theme');
-            }
-        }
-    }
-
-    setupEventListeners() {
-        // Display settings
-        document.getElementById('showArabic').addEventListener('change', (e) => {
-            this.settings.showArabic = e.target.checked;
-        });
-
-        document.getElementById('showEnglish').addEventListener('change', (e) => {
-            this.settings.showEnglish = e.target.checked;
-        });
-
-        document.getElementById('fontSize').addEventListener('input', (e) => {
-            this.settings.fontSize = parseInt(e.target.value);
-            document.getElementById('fontSizeValue').textContent = `${this.settings.fontSize}px`;
-        });
-
-        // Theme settings
-        const themeInputs = document.querySelectorAll('input[name="theme"]');
-        themeInputs.forEach(input => {
-            input.addEventListener('change', (e) => {
-                if (e.target.checked) {
-                    this.settings.theme = e.target.value;
-                    this.applyTheme();
-                }
-            });
-        });
-
-        // Language settings
-        const languageInputs = document.querySelectorAll('input[name="language"]');
-        languageInputs.forEach(input => {
-            input.addEventListener('change', (e) => {
-                if (e.target.checked) {
-                    this.settings.language = e.target.value;
-                    this.updateLanguage();
-                }
-            });
-        });
-
-        // Progress management
-        document.getElementById('resetProgressBtn').addEventListener('click', async () => {
-            await this.resetProgress();
-        });
-
-        // Favorites management
-        document.getElementById('exportFavoritesBtn').addEventListener('click', () => {
-            this.exportFavorites();
-        });
-
-        document.getElementById('importFavoritesBtn').addEventListener('click', () => {
-            document.getElementById('importFile').click();
-        });
-
-        document.getElementById('importFile').addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                this.importFavorites(e.target.files[0]);
-            }
-        });
-
-        document.getElementById('clearFavoritesBtn').addEventListener('click', async () => {
-            await this.clearFavorites();
-        });
-
-        // Notification settings
-        document.getElementById('notificationsEnabled').addEventListener('change', (e) => {
-            this.notificationSettings.enabled = e.target.checked;
-            const timeGroup = document.getElementById('notificationTimeGroup');
-            timeGroup.style.display = this.notificationSettings.enabled ? 'block' : 'none';
-        });
-
-        document.getElementById('notificationTime').addEventListener('change', (e) => {
-            this.notificationSettings.time = e.target.value;
-        });
-
-        document.getElementById('testNotificationBtn').addEventListener('click', async () => {
-            await this.testNotification();
-        });
-
-        // Save settings
-        document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
-            await this.saveSettings();
-        });
-
-        // Listen for system theme changes
-        window.matchMedia('(prefers-color-scheme: dark)').addListener(() => {
-            if (this.settings.theme === 'auto') {
-                this.applyTheme();
-            }
-        });
-
-
-
-        // Close notification
-        document.querySelector('.notification-close').addEventListener('click', () => {
-            this.hideNotification();
-        });
-
-        // Auto-hide notification after 5 seconds
-        let notificationTimeout;
-        const notification = document.getElementById('notification');
-        const observer = new MutationObserver(() => {
-            if (notification.classList.contains('show')) {
-                clearTimeout(notificationTimeout);
-                notificationTimeout = setTimeout(() => {
-                    this.hideNotification();
-                }, 5000);
-            }
-        });
-        observer.observe(notification, { attributes: true, attributeFilter: ['class'] });
-    }
-
-    updateLanguage() {
-        // Use the shared localization instance to handle language change
-        this.localization.setLanguage(this.settings.language);
-        this.saveSettings();
-    }
-
-    async saveSettings() {
-        try {
-            // Validate settings
-            if (!this.settings.showArabic && !this.settings.showEnglish) {
-                this.showNotification(this.localization.t('messages.error.languageRequired'), 'error');
-                return;
-            }
-
-            await chrome.storage.local.set({ settings: this.settings });
-            await this.saveNotificationSettings();
-            
-            this.showNotification(this.localization.t('messages.success.settingsSaved'), 'success');
-            
-            // Add visual feedback to save button
-            const saveBtn = document.getElementById('saveSettingsBtn');
-            saveBtn.classList.add('success', 'pulse');
-            setTimeout(() => {
-                saveBtn.classList.remove('success', 'pulse');
-            }, 1000);
-            
-        } catch (error) {
-            console.error('Failed to save settings:', error);
-            this.showNotification(this.localization.t('messages.error.saveSettings'), 'error');
-        }
-    }
-
-    async resetProgress() {
-        try {
-            const confirmed = confirm(this.localization.t('messages.confirm.resetProgress'));
-            if (!confirmed) return;
-
-            await chrome.storage.local.set({ currentIndex: 0 });
-            await this.updateProgressInfo();
-            this.showNotification(this.localization.t('messages.success.progressReset'), 'success');
-        } catch (error) {
-            console.error('Failed to reset progress:', error);
-            this.showNotification(this.localization.t('messages.error.resetProgress'), 'error');
-        }
-    }
-
-    exportFavorites() {
-        try {
-            if (this.favorites.length === 0) {
-                this.showNotification(this.localization.t('messages.info.noFavoritesToExport'), 'info');
-                return;
-            }
-
-            // Get favorite hadiths with full data
-            const favoriteHadiths = this.favorites.map(id => {
-                const hadith = this.hadithData.find(h => h.id === id);
-                return hadith || { id, note: 'Hadith not found' };
-            });
-
-            const exportData = {
-                exported: new Date().toISOString(),
-                version: '1.0.0',
-                count: this.favorites.length,
-                favorites: favoriteHadiths
-            };
-
-            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `hadeeth-garden-favorites-${new Date().toISOString().split('T')[0]}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            
-            this.showNotification(`${this.favorites.length} ${this.localization.t('messages.success.favoritesExported')}`, 'success');
-        } catch (error) {
-            console.error('Failed to export favorites:', error);
-            this.showNotification(this.localization.t('messages.error.exportFavorites'), 'error');
-        }
-    }
-
-    async importFavorites(file) {
-        try {
-            const text = await file.text();
-            const importData = JSON.parse(text);
-            
-            if (!importData.favorites || !Array.isArray(importData.favorites)) {
-                throw new Error(this.localization.t('messages.error.invalidFile'));
-            }
-
-            // Extract hadith IDs and validate they exist in our data
-            const validIds = importData.favorites
-                .map(hadith => hadith.id)
-                .filter(id => this.hadithData.some(h => h.id === id));
-
-            if (validIds.length === 0) {
-                this.showNotification(this.localization.t('messages.error.noValidFavorites'), 'error');
-                return;
-            }
-
-            const confirmed = confirm(
-                this.localization.t('messages.confirm.importFavorites', null, {count: validIds.length})
-            );
-            if (!confirmed) return;
-
-            this.favorites = validIds;
-            await chrome.storage.local.set({ favorites: this.favorites });
-            await this.updateProgressInfo();
-            
-            this.showNotification(
-                `${validIds.length} ${this.localization.t('messages.success.favoritesImported')}`, 
-                'success'
-            );
-        } catch (error) {
-            console.error('Failed to import favorites:', error);
-            this.showNotification(
-                this.localization.t('messages.error.importFavorites'), 
-                'error'
-            );
-        }
-    }
-
-    async clearFavorites() {
-        try {
-            if (this.favorites.length === 0) {
-                this.showNotification(this.localization.t('messages.info.noFavoritesToClear'), 'info');
-                return;
-            }
-
-            const confirmed = confirm(
-                this.localization.t('messages.confirm.clearFavorites', null, {count: this.favorites.length})
-            );
-            if (!confirmed) return;
-
-            this.favorites = [];
-            await chrome.storage.local.set({ favorites: this.favorites });
-            await this.updateProgressInfo();
-            
-            this.showNotification(this.localization.t('messages.success.favoritesCleared'), 'success');
-        } catch (error) {
-            console.error('Failed to clear favorites:', error);
-            this.showNotification(this.localization.t('messages.error.clearFavorites'), 'error');
-        }
-    }
-
-    showNotification(message, type = 'info') {
-        const notification = document.getElementById('notification');
-        const messageElement = notification.querySelector('.notification-message');
-        
-        messageElement.textContent = message;
-        
-        // Remove existing type classes
-        notification.classList.remove('success', 'error', 'info');
-        if (type !== 'info') {
-            notification.classList.add(type);
-        }
-        
-        notification.classList.add('show');
-    }
-
-    hideNotification() {
-        const notification = document.getElementById('notification');
-        notification.classList.remove('show');
-    }
-
-    async saveNotificationSettings() {
-        try {
-            // Save to storage
-            await chrome.storage.local.set({
-                notificationSettings: this.notificationSettings
-            });
-
-            // Update background script schedule
-            await this.updateNotificationSchedule();
-        } catch (error) {
-            console.error('Failed to save notification settings:', error);
-        }
-    }
-
-    async updateNotificationSchedule() {
-        try {
-            // Send message to background script to update schedule
-            await chrome.runtime.sendMessage({
-                action: 'updateNotificationSchedule',
-                enabled: this.notificationSettings.enabled,
-                time: this.notificationSettings.time
-            });
-        } catch (error) {
-            // Background script might not be ready, try direct call
-            try {
-                const backgroundPage = chrome.extension.getBackgroundPage();
-                if (backgroundPage && backgroundPage.notificationManager) {
-                    await backgroundPage.notificationManager.updateNotificationSchedule(
-                        this.notificationSettings.enabled,
-                        this.notificationSettings.time
-                    );
-                }
-            } catch (directError) {
-                console.error('Failed to update notification schedule:', error);
-            }
-        }
-    }
-
-    async testNotification() {
-        try {
-            // Send message to background script to show test notification
-            const response = await chrome.runtime.sendMessage({
-                action: 'testNotification'
-            });
-            
-            if (response && response.success) {
-                // Show status message
-                const statusElement = document.getElementById('notificationStatus');
-                statusElement.textContent = this.localization.t('notifications.test_sent');
-                statusElement.className = 'notification-status success';
-                
-                // Clear status after 3 seconds
-                setTimeout(() => {
-                    statusElement.textContent = '';
-                    statusElement.className = 'notification-status';
-                }, 3000);
-            } else {
-                throw new Error(response?.error || 'Unknown error');
-            }
-            
-        } catch (error) {
-            console.error('Failed to test notification:', error);
-            const statusElement = document.getElementById('notificationStatus');
-            statusElement.textContent = this.localization.t('notifications.permission_needed');
-            statusElement.className = 'notification-status error';
-            
-            // Clear status after 5 seconds
-            setTimeout(() => {
-                statusElement.textContent = '';
-                statusElement.className = 'notification-status';
-            }, 5000);
-        }
-    }
+function status(key) {
+    el('status').hidden = false;
+    el('status').textContent = t(key);
+    clearTimeout(toast);
+    toast = setTimeout(() => { el('status').hidden = true; }, 4500);
 }
 
-// Initialize the options page when DOM is loaded
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        new HadeethGardenOptions();
+function renderTheme() {
+    document.documentElement.dataset.theme = inputs.theme.value === 'dark' ||
+        inputs.theme.value === 'auto' && media.matches ? 'dark' : 'light';
+}
+
+function renderTextPreview() {
+    const scale = readingScale(inputs.fontSize.value);
+    const formatted = new Intl.NumberFormat(displayLocale(lang), { style: 'percent' }).format(scale);
+    const preview = el('previewTitle').parentElement;
+    preview.style.setProperty('--reading-size', scale);
+    el('fontSizeValue').value = formatted;
+    inputs.fontSize.setAttribute('aria-valuetext', formatted);
+    el('previewArabic').hidden = !inputs.showArabic.checked;
+    el('previewEnglish').hidden = !inputs.showEnglish.checked;
+    el('previewEmpty').hidden = inputs.showArabic.checked || inputs.showEnglish.checked;
+}
+
+function loadTextChoices() {
+    const choice = textEdits.get(lang) || hadithTextPreferences(prefs, lang);
+    inputs.showArabic.checked = choice.showArabic;
+    inputs.showEnglish.checked = choice.showEnglish;
+    renderTextPreview();
+}
+
+function updateTextChoice() {
+    textEdits.set(lang, { showArabic: inputs.showArabic.checked, showEnglish: inputs.showEnglish.checked });
+    renderTextPreview();
+}
+
+function locationLabel() {
+    const request = ++locationRequest;
+    const current = { ...prayer, locationData };
+    const name = prayer.configured ? prayerLocation(current, lang) : t('chooseLocation');
+    el('locationName').textContent = name;
+    el('locationMode').hidden = !prayer.configured;
+    el('locationMode').textContent = t(prayer.locationMode === 'auto' ? (locationData.city ? 'gpsNear' : 'gpsCoordinates') : 'manualPlace');
+    el('country').value = locationData.code ? new Intl.DisplayNames([lang], { type: 'region' }).of(locationData.code) : locationData.country || '';
+    el('city').value = (lang === 'ar' && locationData.cityArabic) || locationData.city || '';
+    if (prayer.configured) resolvePrayerLocation(current, lang).then(place => {
+        if (request === locationRequest) {
+            el('locationName').textContent = place;
+            if (lang === 'ar' && el('city').value === locationData.city && document.activeElement !== el('city')) {
+                el('city').value = place.split('\u060c ')[0];
+            }
+        }
     });
-} else {
-    new HadeethGardenOptions();
 }
+
+function updateMethod() {
+    const method = inputs.calculationMethod.value;
+    prayer = prayerSettings({ ...prayer, locationData, calculationMode: method === 'auto' ? 'auto' : 'manual', calculationMethod: method });
+    el('effectiveMethod').hidden = prayer.calculationMode !== 'auto';
+    el('effectiveMethod').textContent = `${t('selectedMethod')}: ${t(prayer.calculationMethod)}`;
+}
+
+function selectCity(row, code) {
+    if (auto) return;
+    const region = new Intl.DisplayNames([lang], { type: 'region' }).of(code) || code;
+    prayer = prayerSettings({ ...prayer, latitude: row[3], longitude: row[4], timeZone: row[5],
+        locationName: `${row[1]}, ${region}`, locationMode: 'manual' });
+    locationData = { country: region, city: row[1], cityArabic: arabicCityName(row), code, id: row[0] };
+    el('locationStatus').textContent = '';
+    locationLabel(); updateMethod();
+}
+
+function makeCombobox(input, list, suggestions, select) {
+    let active = -1;
+    let rows = [];
+    let sequence = 0;
+    let timer;
+    function close() {
+        sequence++;
+        clearTimeout(timer);
+        list.hidden = true;
+        rows = [];
+        active = -1;
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+    }
+    function highlight() {
+        [...list.children].forEach((node, i) => node.setAttribute('aria-selected', String(i === active)));
+        const node = list.children[active];
+        if (node) {
+            input.setAttribute('aria-activedescendant', node.id);
+            node.scrollIntoView({ block: 'nearest' });
+        }
+    }
+    function choose(index) {
+        if (!rows[index]) return;
+        const row = rows[index];
+        close();
+        select(row.value);
+    }
+    async function render() {
+        const current = ++sequence;
+        try {
+            const result = await suggestions(searchText(input.value.trim()));
+            if (current !== sequence || document.activeElement !== input) return;
+            rows = result;
+            active = -1;
+            input.removeAttribute('aria-activedescendant');
+            list.replaceChildren(...rows.map((row, i) => {
+                const li = document.createElement('li');
+                li.id = `${list.id}-${i}`;
+                li.setAttribute('role', 'option');
+                li.setAttribute('aria-selected', 'false');
+                li.textContent = row.label;
+                li.addEventListener('pointerdown', event => event.preventDefault());
+                li.addEventListener('click', () => choose(i));
+                return li;
+            }));
+            if (!rows.length) {
+                const empty = document.createElement('li');
+                empty.setAttribute('role', 'presentation');
+                empty.textContent = t('noResults');
+                list.append(empty);
+            }
+            list.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        } catch { status('error'); }
+    }
+    input.addEventListener('input', () => { close(); timer = setTimeout(render, 140); });
+    input.addEventListener('focus', render);
+    input.addEventListener('blur', close);
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !list.hidden) { event.preventDefault(); event.stopPropagation(); close(); }
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (!rows.length) { render(); return; }
+            active = active < 0 ? (event.key === 'ArrowDown' ? 0 : rows.length - 1)
+                : (active + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
+            highlight();
+        }
+        if (event.key === 'Enter' && !list.hidden) {
+            event.preventDefault();
+            choose(Math.max(0, active));
+        }
+    });
+}
+
+async function loadCities(code) {
+    const current = ++cityRequest;
+    country = code;
+    el('city').disabled = true;
+    cityRows = [];
+    try {
+        const rows = await localJson(`data/locations/${code}.json.gz`);
+        if (current !== cityRequest) return false;
+        cityRows = rows;
+        el('city').disabled = auto;
+        return true;
+    } catch { if (current === cityRequest) status('error'); return false; }
+}
+
+function updateRules() {
+    const target = el('prayerRules');
+    target.replaceChildren();
+    for (const name of TIMELINE) {
+        const row = document.createElement('div');
+        row.className = 'rule';
+        row.dataset.prayer = name;
+        const heading = document.createElement('h3');
+        heading.textContent = t(name);
+        row.append(heading);
+        function label(key, input) {
+            const node = document.createElement('label');
+            const caption = document.createElement('span'); caption.textContent = t(key);
+            input.setAttribute('aria-label', t(name) + ' · ' + t(key));
+            node.append(caption, input);
+            row.append(node);
+        }
+        function input(type, value, changed) {
+            const element = document.createElement('input');
+            element.type = type;
+            if (type === 'checkbox') element.checked = value;
+            else element.value = value;
+            element.addEventListener('change', () => changed(type === 'checkbox' ? element.checked : Number(element.value)));
+            return element;
+        }
+        const offset = input('number', prayer.adjustments[name], value => { prayer.adjustments[name] = value; });
+        offset.min = -60; offset.max = 60; offset.required = true;
+        if (name === 'sunrise') {
+            label('offset', offset);
+        } else {
+            label('notify', input('checkbox', prayer.notifications[name], value => { prayer.notifications[name] = value; }));
+            label('adhan', input('checkbox', prayer.audioByPrayer[name], value => { prayer.audioByPrayer[name] = value; }));
+            label('offset', offset);
+            const voices = document.createElement('select');
+            const fallback = name === 'fajr' ? 'fajr' : 'default';
+            voices.add(new Option(t(name === 'fajr' ? 'fajrVoice' : 'defaultVoice'), fallback));
+            if (name !== 'fajr') voices.add(new Option(t('commonsVoice'), 'commons'));
+            for (const voice of prayer.customVoices || []) {
+                if (voice.fajr === (name === 'fajr')) voices.add(new Option(voice.name, voice.id));
+            }
+            voices.add(new Option(t('random'), 'random'));
+            voices.value = prayer.voices?.[name] || fallback;
+            if (voices.selectedIndex === -1) voices.value = fallback;
+            voices.addEventListener('change', () => { prayer.voices = { ...prayer.voices, [name]: voices.value }; });
+            label('recording', voices);
+            const volume = input('number', Math.round(100 * (prayer.prayerVolume?.[name] ?? prayer.volume)), value => {
+                prayer.prayerVolume = { ...prayer.prayerVolume, [name]: value / 100 };
+            });
+            volume.min = 0; volume.max = 100; volume.required = true;
+            label('volume', volume);
+            const preview = document.createElement('button');
+            preview.type = 'button'; preview.textContent = t('preview');
+            preview.addEventListener('click', async () => {
+                if (previewBusy || !form.reportValidity()) return;
+                previewBusy = true;
+                preview.disabled = true;
+                try {
+                    const result = await chrome.runtime.sendMessage({ action: 'testAdhan', prayer: name, prefs: prayer });
+                    if (!result?.ok) status('error');
+                } catch { status('error'); }
+                finally { preview.disabled = false; previewBusy = false; }
+            });
+            row.append(preview);
+        }
+        target.append(row);
+    }
+}
+
+async function rememberOnboarding() {
+    await chrome.storage.local.set({ gpsOnboardingSeen: true });
+    if (dialog.open) dialog.close();
+}
+
+async function detect() {
+    if (auto) return;
+    auto = true;
+    el('allowGPS').disabled = true; el('gpsButton').disabled = true; el('manualLocation').disabled = true;
+    el('country').disabled = true; el('city').disabled = true;
+    el('saveSettingsBtn').disabled = true;
+    el('locationStatus').textContent = t('gpsLocating');
+    let failed = false;
+    try {
+        const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject,
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }));
+        const { latitude, longitude, accuracy } = position.coords;
+        if (accuracy > 50000) throw new Error('Location is too imprecise');
+        const timeZone = tzlookup(latitude, longitude);
+        const locationName = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
+        locationData = await locatePlace(latitude, longitude, timeZone);
+        prayer = prayerSettings({ ...prayer, latitude, longitude, locationName, locationData, timeZone, locationMode: 'auto' });
+        if (locationData.code) await loadCities(locationData.code);
+        else { ++cityRequest; country = ''; cityRows = []; }
+        el('locationStatus').textContent = '';
+        locationLabel(); updateMethod();
+    } catch {
+        failed = true;
+        el('locationStatus').textContent = t('gpsFailed');
+    } finally {
+        await rememberOnboarding().catch(() => status('error'));
+        auto = false;
+        el('allowGPS').disabled = false; el('gpsButton').disabled = false; el('manualLocation').disabled = false;
+        el('country').disabled = false; el('city').disabled = !cityRows.length;
+        el('saveSettingsBtn').disabled = false;
+        if (failed) el('country').focus();
+    }
+}
+
+async function save(event) {
+    event.preventDefault();
+    if (auto) return;
+    if ((!inputs.showArabic.checked && !inputs.showEnglish.checked) ||
+        [...textEdits.values()].some(choice => !choice.showArabic && !choice.showEnglish)) return status('textRequired');
+    el('saveSettingsBtn').disabled = true;
+    el('closeSettingsBtn').disabled = true;
+    try {
+        const stored = (await chrome.storage.local.get(['settings','prayerSettings','extras']));
+        const existing = stored.settings || {};
+        const hadithTextByLanguage = { ...readingLanguageOverrides(existing) };
+        for (const [language, choice] of textEdits) {
+            if (choice.showArabic || choice.showEnglish) hadithTextByLanguage[language] = choice;
+        }
+        const settings = { ...existing, language: inputs.language.value, theme: inputs.theme.value,
+            hadithTextByLanguage, fontSize: Number(inputs.fontSize.value) };
+        const currentMute = stored.prayerSettings?.muteUntil ?? prayer.muteUntil;
+        const prayerSettingsData = { ...prayer, muteUntil: currentMute, globalMute: inputs.globalMute.checked,
+            enabled: inputs.enabled.checked, playAzan: inputs.playAzan.checked, badge: inputs.badge.checked,
+            is24h: inputs.is24h.checked, hijriOffset: Number(inputs.hijriOffset.value),
+            asrMethod: inputs.asrMethod.value,
+            highLatitudeRule: inputs.highLatitudeRule.value, locationData };
+        await chrome.storage.local.set({ settings, prayerSettings: prayerSettingsData, gpsOnboardingSeen: true,
+            extras: { ...stored.extras, morning: inputs.morning.value, evening: inputs.evening.value, fasting: inputs.fasting.checked } });
+        const response = await chrome.runtime.sendMessage({ action: 'reschedule' });
+        if (!response?.ok) throw new Error('Schedule unavailable');
+        returnHome('saved');
+    } catch (error) {
+        console.error(error.message);
+        status('error');
+    } finally { el('saveSettingsBtn').disabled = false; el('closeSettingsBtn').disabled = false; }
+}
+
+function returnHome(action) {
+    if (embedded) parent.postMessage({ type: `garden:${action}` }, location.origin);
+    else location.replace(chrome.runtime.getURL('newtab.html'));
+}
+
+form.addEventListener('submit', save);
+el('closeSettingsBtn').addEventListener('click', () => returnHome('closed'));
+document.addEventListener('keydown', event => {
+    if (embedded && event.key === 'Escape' && !dialog.open && !el('closeSettingsBtn').disabled) returnHome('closed');
+});
+inputs.theme.addEventListener('change', renderTheme);
+media.addEventListener('change', renderTheme);
+inputs.fontSize.addEventListener('input', renderTextPreview);
+inputs.showArabic.addEventListener('change', updateTextChoice);
+inputs.showEnglish.addEventListener('change', updateTextChoice);
+inputs.language.addEventListener('change', () => { setLanguage(inputs.language.value); loadTextChoices(); locationLabel(); updateMethod(); updateRules(); });
+inputs.calculationMethod.addEventListener('change', updateMethod);
+el('gpsButton').addEventListener('click', detect);
+el('allowGPS').addEventListener('click', detect);
+el('manualLocation').addEventListener('click', async () => { await rememberOnboarding(); el('country').focus(); });
+dialog.addEventListener('cancel', () => { rememberOnboarding().catch(() => status('error')); });
+el('stopPreview').addEventListener('click', () => chrome.runtime.sendMessage({ action: 'stopAdhan' }).catch(() => status('error')));
+el('upload').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024 || !file.size || !/\.(mp3|wav|ogg|m4a)$/i.test(file.name)) {
+        event.target.value = ''; status('error'); return;
+    }
+    try {
+        const id = crypto.randomUUID();
+        await audioFile(id, file);
+        prayer.customVoices = [...(prayer.customVoices || []), { id, name: file.name, fajr: el('uploadFajr').checked }];
+        updateRules();
+    } catch { status('error'); }
+});
+(async () => {
+    document.body.classList.toggle('embed', embedded);
+    el('releaseVersion').textContent = `v${chrome.runtime.getManifest().version}`;
+    ({ settings: prefs = {}, prayerSettings: prayer, extras = {} } = await chrome.storage.local.get(['settings','prayerSettings','extras']));
+    prayer = prayerSettings(prayer);
+    locationData = prayer.locationData || {};
+    inputs.language.value = langs.includes(prefs.language) ? prefs.language : 'en';
+    inputs.theme.value = ['light','dark'].includes(prefs.theme) ? prefs.theme : 'auto';
+    inputs.fontSize.value = prefs.fontSize || 16;
+    for (const key of ['enabled','playAzan','badge','globalMute','is24h']) inputs[key].checked = Boolean(prayer[key]);
+    for (const [id, name] of Object.entries(METHODS)) {
+        const option = new Option(name, id);
+        option.dataset.i18n = id;
+        inputs.calculationMethod.add(option);
+    }
+    for (const key of ['asrMethod','highLatitudeRule','hijriOffset']) inputs[key].value = prayer[key];
+    inputs.calculationMethod.value = prayer.calculationMode === 'auto' ? 'auto' : prayer.calculationMethod;
+    inputs.morning.value = extras.morning || ''; inputs.evening.value = extras.evening || '';
+    inputs.fasting.checked = Boolean(extras.fasting);
+    setLanguage(inputs.language.value);
+    renderTheme(); loadTextChoices(); locationLabel(); updateMethod(); updateRules();
+    const countries = await localJson('data/locations/countries.json');
+    makeCombobox(el('country'), el('countryChoices'), async q => {
+        const names = new Intl.DisplayNames([lang], { type: 'region' });
+        const english = new Intl.DisplayNames(['en'], { type: 'region' });
+        return countries.map(code => ({ value: code, label: names.of(code) || code, aliases: [code, english.of(code)] }))
+            .filter(item => searchText(item.label).includes(q) || item.aliases.some(a => a && searchText(a).includes(q)))
+            .sort((a,b) => a.label.localeCompare(b.label, lang)).slice(0, 50);
+    }, async code => {
+        el('country').value = new Intl.DisplayNames([lang], { type: 'region' }).of(code);
+        el('city').value = '';
+        if (await loadCities(code)) el('city').focus();
+    });
+    makeCombobox(el('city'), el('cityChoices'), async q => cityRows
+        .filter(row => [row[1], row[2], ...row[6]].some(value => searchText(value).includes(q)))
+        .slice(0, 50).map(row => ({ value: row, label: ((lang === 'ar' && arabicCityName(row)) || row[1]) + (row[2] && row[2] !== row[1] ? ' · ' + row[2] : '') })),
+    row => selectCity(row, country));
+    if (locationData.code) loadCities(locationData.code);
+    const onboarding = await chrome.storage.local.get('gpsOnboardingSeen');
+    if (!onboarding.gpsOnboardingSeen && !prayer.configured) dialog.showModal();
+    else if (mode.has('location')) el('locationSettings').scrollIntoView();
+})().catch(error => { console.error(error); status('error'); });

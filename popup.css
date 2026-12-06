@@ -1,0 +1,74 @@
+:root {
+    color-scheme: light;
+    --ink: #16382d;
+    --muted: #4e655b;
+    --paper: #f9f8ee;
+    --card: #eeefe3;
+    --line: #d1d9cc;
+    --accent: #126349;
+    --wash: #dcece0;
+    --focus: #a04d00;
+    --hero: linear-gradient(125deg, #102f27e8, #144b3cd9 60%, #102f27bc), url('assets/garden-dawn.webp');
+    font: 14px/1.4 Charter, Georgia, serif;
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #f2f6e9;
+    --muted: #c2d9cd;
+    --paper: #142a25;
+    --card: #1a352e;
+    --line: #416157;
+    --accent: #b1e9be;
+    --wash: #22493b;
+    --focus: #ffd387;
+    --hero: linear-gradient(125deg, #101f26e8, #164638d9 60%, #11252370), url('assets/garden-night.webp');
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { width: 366px; margin: 0; color: var(--ink); background: var(--paper); }
+h1, h2, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; border-radius: .55rem; padding: .3rem .55rem; border: 1px solid var(--line); background: var(--card); }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.hero { padding: .8rem 1rem; color: #f8fae9; background: var(--hero) center 44% / cover; border-block-end: 2px solid #b38740; }
+.identity { display: flex; align-items: center; gap: .5rem; }
+.identity h1 { flex: 1; font-size: 1rem; }
+.identity button { font-size: .82rem; border-color: #ffffff59; background: #ffffff1f; }
+.hero :focus-visible { outline-color: #ffd387; }
+.next-summary { display: flex; justify-content: space-between; align-items: end; gap: .5rem; margin-block-start: .7rem; }
+.eyebrow { font-size: .72rem; letter-spacing: .08em; color: #f5d194; }
+h2 { font-size: 1.65rem; line-height: 1.2; }
+h2 time { color: #dbebe2; font-size: .8rem; font-weight: 400; white-space: nowrap; }
+.countdown { color: #fff1cc; font: 600 1.16rem/1.2 ui-monospace, monospace; padding: .35rem .5rem; border: 1px solid #ffe6b65c; border-radius: .55rem; background: #102f27bb; }
+#place { display: block; font-size: .82rem; color: #e0ebe3; margin-block-start: .35rem; }
+#place:empty { display: none; }
+main { padding: .55rem .85rem; }
+#empty:not([hidden]), #status:not([hidden]) { padding: .5rem 0; }
+.date-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .55rem; }
+.date-title { display: grid; text-align: center; }
+.date-title time { color: var(--muted); font-size: .8rem; }
+.arrow { min-width: 2.2rem; padding: 0; font-size: 1.6rem; line-height: 1.2; }
+[dir="rtl"] .arrow span { direction: ltr; display: inline-block; transform: scaleX(-1); }
+#today { display: block; margin: .3rem auto 0; font-size: .8rem; }
+ol { list-style: none; margin: .52rem 0; padding: .35rem; border: 1px solid var(--line); border-radius: .8rem; }
+ol:empty { display: none; }
+li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .45rem; border-radius: .43rem; padding: .24rem .45rem; min-height: 1.65rem; }
+.prayer { color: var(--accent); background: var(--wash); font-weight: 700; }
+.free, .range { color: var(--muted); font-size: .83rem; }
+.range { font-variant-numeric: tabular-nums; text-align: end; }
+.range time { unicode-bidi: isolate; white-space: nowrap; }
+[aria-current="time"] { box-shadow: inset 0 0 0 1px var(--accent); }
+.now { margin-inline-start: .28rem; color: var(--accent); font-size: .7rem; font-weight: 700; }
+.now::before { content: ''; display: inline-block; width: .4rem; height: .4rem; background: currentColor; border-radius: 50%; margin-inline-end: .24rem; vertical-align: .08rem; }
+details { padding: .3rem .6rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); }
+summary { cursor: pointer; font-size: .88rem; font-weight: 700; }
+.duration { display: grid; grid-template-columns: 1fr 2rem 4rem 2rem; gap: .35rem; align-items: center; margin-block: .25rem; }
+.duration output { text-align: center; font-variant-numeric: tabular-nums; }
+.duration button { padding-inline: .25rem; }
+.note { color: var(--muted); font-size: .78rem; margin-block: .3rem; }
+footer { display: flex; justify-content: space-between; gap: .4rem; flex-wrap: wrap; align-items: center; padding: .55rem .85rem .7rem; border-block-start: 1px solid var(--line); }
+footer button { font-size: .82rem; }
+.audio-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
+#openGarden { color: var(--accent); font-weight: 700; }
+[aria-pressed="true"] { border-color: var(--accent); }
