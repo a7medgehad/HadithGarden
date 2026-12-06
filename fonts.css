@@ -9,7 +9,10 @@
     src: url('assets/fonts/uthmanic-hafs-v22.ttf') format('truetype');
     font-weight: 400;
     font-display: swap;
-    unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+    /* Hafs maps unsupported Arabic code points, including punctuation, to a placeholder. */
+    unicode-range: U+0600-0601, U+0621, U+0623-063A, U+0640-0657, U+065E, U+0660-0669,
+        U+066E, U+0670-0671, U+06D6-06DE, U+06E0-06E2, U+06E4-06EA, U+06EC-06ED,
+        U+FC00-FD1D, U+FD50-FD7D;
 }
 @font-face {
     font-family: 'Garden Naskh';

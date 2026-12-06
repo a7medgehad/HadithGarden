@@ -8,6 +8,43 @@ const { chromium } = require(process.env.HADITH_PLAYWRIGHT || 'playwright');
 const { version } = require('../manifest.json');
 const pkg = path.resolve(`dist/chrome-v${version}-unpacked`);
 
+async function checkArabicPunctuation(context, page) {
+    const samples = ['\u060C', '\u061B', '\u061F', '\u066B', '\u06D4', '\u0646\u064E', '\u067E'];
+    const selector = '#punctuationProbe';
+    const session = await context.newCDPSession(page);
+    try {
+        await page.locator('#arabicText').evaluate(async (reading, samples) => {
+            const probe = document.createElement('div');
+            probe.id = 'punctuationProbe';
+            probe.className = reading.className;
+            probe.lang = 'ar';
+            probe.dir = 'rtl';
+            for (const sample of samples) {
+                const span = document.createElement('span');
+                span.textContent = sample;
+                probe.append(span);
+            }
+            reading.after(probe);
+            probe.getBoundingClientRect();
+            await document.fonts.ready;
+        }, samples);
+        await session.send('DOM.enable');
+        await session.send('CSS.enable');
+        const { root } = await session.send('DOM.getDocument');
+        const { nodeIds } = await session.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: selector + ' span' });
+        assert.equal(nodeIds.length, samples.length);
+        for (const [index, nodeId] of nodeIds.entries()) {
+            const { fonts } = await session.send('CSS.getPlatformFontsForNode', { nodeId });
+            const expected = index === 5 ? 'KFGQPC HAFS Uthmanic Script' : 'Noto Naskh Arabic';
+            assert.ok(fonts.length && fonts.every(font => font.isCustomFont && font.familyName === expected),
+                `Expected ${samples[index]} to render with ${expected}: ${JSON.stringify(fonts)}`);
+        }
+    } finally {
+        await page.locator(selector).evaluate(element => element.remove());
+        await session.detach();
+    }
+}
+
 async function measureDashboardContrast(page) {
     const targets = ['#arabicText', '#englishText', '#reference', '#date', '#hijri', '#location', '#prayerTitle', '#countdown',
         '.prayer-time span', '.prayer-time time', '#quickAccessTitle'];
@@ -283,6 +320,8 @@ async function openGoogleChrome(profile, executablePath) {
         assert.equal(fonts.arabic, 'Uthmanic Hafs');
         assert.equal(fonts.english, 'Readex Pro');
         assert.ok(fonts.loaded.includes('Uthmanic Hafs') && fonts.loaded.includes('Readex Pro'), JSON.stringify(fonts));
+        await checkArabicPunctuation(context, page);
+        log('Arabic punctuation and non-Hafs letters use the bundled Naskh fallback; shaped Arabic remains Hafs');
         await page.setViewportSize({width:390,height:720});
         assert.ok(await fullText());
         assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight && document.documentElement.scrollWidth <= innerWidth));
