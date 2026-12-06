@@ -1,1435 +1,909 @@
-// Hadeeth Garden Tab - New Tab Script
-class HadeethGardenTab {
-    constructor() {
-        this.currentHadith = null;
-        this.hadithData = [];
-        this.currentIndex = 0;
-        this.settings = {
-            showArabic: true,
-            showEnglish: true,
-            fontSize: 16,
-            theme: 'auto',
-            language: 'en',
-            dailyGoal: 5,
-            collection: 'riyadussaliheen' // Default collection
-        };
-        this.favorites = [];
-        this.localization = new HadeethLocalization();
-        this.gamification = new HadeethGamification(this.localization);
-        this.filteredHadithData = [];
-        this.init();
-    }
+const el = id => document.getElementById(id);
+const panel = el('panel');
+const panelContent = el('panelContent');
+const themeMedia = matchMedia('(prefers-color-scheme: dark)');
+let prefs = {};
+let extras = {};
+let reader;
+let current;
+let engine;
+let selectedPanel;
+let audio;
+let textStatusTimer;
+let requestedHadith = Promise.resolve();
+let haveDisplayed = false;
+let tabId;
+let lastClock = '';
+let locationRequest = 0;
+let expandedHadith = false;
+let activeAdhkarSection = 'morning';
+let adhkarData;
+let extrasWrite = Promise.resolve();
 
-    async init() {
-        try {
-            // Load settings and favorites from storage
-            await this.loadSettings();
-            await this.loadFavorites();
-            
-            // Initialize localization
-            this.localization.setLanguage(this.settings.language);
-            
-            // Initialize gamification
-            await this.gamification.init();
-            
-            // Apply theme
-            this.applyTheme();
-            
-            // Render progress section
-            this.renderProgressSection();
-            
-            // Load hadith data
-            await this.loadHadithData();
-            
-            // Load and display current hadith
-            await this.loadCurrentHadith();
-            
-            // Set up event listeners
-            this.setupEventListeners();
-            
-            // Initialize Feather icons
-            if (typeof feather !== 'undefined') {
-                feather.replace();
-            }
-            
-
-            
-        } catch (error) {
-            console.error('Failed to initialize Hadeeth Garden Tab:', error);
-            this.showErrorState();
-        }
-    }
-
-    async loadSettings() {
-        try {
-            // Check if Chrome extension APIs are available
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                const result = await chrome.storage.local.get(['settings']);
-                if (result.settings) {
-                    this.settings = { ...this.settings, ...result.settings };
-                }
-            } else {
-                // Fallback to localStorage for development
-                const savedSettings = localStorage.getItem('hadeeth-garden-settings');
-                if (savedSettings) {
-                    this.settings = { ...this.settings, ...JSON.parse(savedSettings) };
-                }
-            }
-        } catch (error) {
-            console.error('Failed to load settings:', error);
-        }
-    }
-
-    async loadFavorites() {
-        try {
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                const result = await chrome.storage.local.get(['favorites']);
-                this.favorites = result.favorites || [];
-            } else {
-                // Fallback to localStorage for development
-                const savedFavorites = localStorage.getItem('hadeeth-garden-favorites');
-                this.favorites = savedFavorites ? JSON.parse(savedFavorites) : [];
-            }
-        } catch (error) {
-            console.error('Failed to load favorites:', error);
-            this.favorites = [];
-        }
-    }
-
-    applyTheme() {
-        const { theme } = this.settings;
-        const body = document.body;
-        
-        if (theme === 'dark') {
-            body.setAttribute('data-theme', 'dark');
-        } else if (theme === 'light') {
-            body.removeAttribute('data-theme');
-        } else if (theme === 'auto') {
-            // Use system preference
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (prefersDark) {
-                body.setAttribute('data-theme', 'dark');
-            } else {
-                body.removeAttribute('data-theme');
-            }
-        }
-    }
-
-    async loadHadithData() {
-        try {
-            const collectionFiles = {
-                'riyadussaliheen': 'data/riyadussalihin.json',
-                'sahih-bukhari': 'data/sahih-bukhari.json'
-            };
-            
-            const fileName = collectionFiles[this.settings.collection] || collectionFiles['riyadussaliheen'];
-            
-            let response;
-            // Try to use Chrome extension API first, fallback to relative path
-            try {
-                response = await fetch(chrome.runtime.getURL(fileName));
-            } catch (extensionError) {
-                // Fallback for when running outside extension context (like in development server)
-                response = await fetch(fileName);
-            }
-            
-            if (!response.ok) {
-                throw new Error(`Failed to load hadith data: ${response.status}`);
-            }
-            this.hadithData = await response.json();
-            
-            if (!this.hadithData || this.hadithData.length === 0) {
-                throw new Error('Hadith data is empty');
-            }
-        } catch (error) {
-            console.error('Error loading hadith data:', error);
-            throw error;
-        }
-    }
-
-    async loadCurrentHadith() {
-        try {
-            let currentIndex = 0;
-            
-            // Get current index from storage - DON'T auto-increment on load
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                const result = await chrome.storage.local.get(['currentIndex']);
-                currentIndex = result.currentIndex || 0;
-            } else {
-                // Fallback to localStorage for development
-                const savedIndex = localStorage.getItem('hadeeth-garden-currentIndex');
-                currentIndex = savedIndex ? parseInt(savedIndex) : 0;
-            }
-            
-            // Ensure index is within bounds
-            if (currentIndex >= this.hadithData.length) {
-                currentIndex = 0;
-            }
-            
-            // Get the hadith at current index (DO NOT increment here)
-            this.currentHadith = this.hadithData[currentIndex];
-            this.currentIndex = currentIndex;
-            
-            // Display the hadith
-            this.displayHadith();
-            
-        } catch (error) {
-            console.error('Error loading current hadith:', error);
-            this.showErrorState();
-        }
-    }
-
-    async nextHadith() {
-        try {
-            // Increment to next hadith
-            const nextIndex = (this.currentIndex + 1) % this.hadithData.length;
-            
-            // Update current hadith and index
-            this.currentHadith = this.hadithData[nextIndex];
-            this.currentIndex = nextIndex;
-            
-            // Save new index
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                await chrome.storage.local.set({ currentIndex: nextIndex });
-            } else {
-                localStorage.setItem('hadeeth-garden-currentIndex', nextIndex.toString());
-            }
-            
-            // Display the hadith with animation
-            this.displayHadith(true);
-            
-            // Update gamification progress (no need to call recordHadithRead here as it's called from button handlers)
-            this.renderProgressSection();
-            
-        } catch (error) {
-            console.error('Error loading next hadith:', error);
-        }
-    }
-
-    async previousHadith() {
-        try {
-            // Decrement to previous hadith with wraparound
-            const prevIndex = this.currentIndex === 0 ? this.hadithData.length - 1 : this.currentIndex - 1;
-            
-            // Update current hadith and index
-            this.currentHadith = this.hadithData[prevIndex];
-            this.currentIndex = prevIndex;
-            
-            // Save new index
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                await chrome.storage.local.set({ currentIndex: prevIndex });
-            } else {
-                localStorage.setItem('hadeeth-garden-currentIndex', prevIndex.toString());
-            }
-            
-            // Display the hadith with animation
-            this.displayHadith(true);
-            
-        } catch (error) {
-            console.error('Error loading previous hadith:', error);
-        }
-    }
-
-    displayHadith(animate = false) {
-        if (!this.currentHadith) {
-            this.showErrorState();
-            return;
-        }
-
-        const hadithCard = document.getElementById('hadithCard');
-        const loadingState = document.getElementById('loadingState');
-        const errorState = document.getElementById('errorState');
-        
-        // Hide loading and error states
-        loadingState.style.display = 'none';
-        errorState.style.display = 'none';
-
-        // Update content
-        this.updateHadithContent();
-        
-        // Show the hadith card with animation
-        if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            hadithCard.style.opacity = '0';
-            hadithCard.style.transform = 'translateY(20px)';
-            hadithCard.style.display = 'block';
-            
-            // Force reflow
-            hadithCard.offsetHeight;
-            
-            hadithCard.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
-            hadithCard.style.opacity = '1';
-            hadithCard.style.transform = 'translateY(0)';
-        } else {
-            hadithCard.style.display = 'block';
-        }
-
-        // Update favorites button state
-        this.updateFavoritesButton();
-    }
-
-    updateHadithContent() {
-        const { currentHadith, settings } = this;
-        
-        // Update meta information with proper Arabic chapter names
-        const chapterName = currentHadith.chapter || 'رياض الصالحين';
-        const displayChapterName = this.localization.currentLanguage === 'ar' ? 
-            this.localization.getArabicChapterName(chapterName) : 
-            chapterName;
-        
-        const bookText = `${displayChapterName}`;
-        const hadithText = `${this.localization.t('hadith.number')} ${this.localization.formatNumber(currentHadith.hadithNumber || currentHadith.id)}`;
-        
-        document.getElementById('bookChip').textContent = bookText;
-        document.getElementById('numberChip').textContent = hadithText;
-        
-        // Update Arabic text
-        const arabicText = document.getElementById('arabicText');
-        if (settings.showArabic && currentHadith.arabicText) {
-            arabicText.textContent = currentHadith.arabicText;
-            arabicText.style.display = 'block';
-        } else {
-            arabicText.style.display = 'none';
-        }
-        
-        // Update English text
-        const englishText = document.getElementById('englishText');
-        if (settings.showEnglish && currentHadith.englishText) {
-            englishText.textContent = currentHadith.englishText;
-            englishText.style.display = 'block';
-        } else {
-            englishText.style.display = 'none';
-        }
-        
-        // Apply font size
-        arabicText.style.fontSize = `${settings.fontSize * 1.25}px`;
-        englishText.style.fontSize = `${settings.fontSize}px`;
-    }
-
-    updateFavoritesButton() {
-        const favoritesBtn = document.getElementById('addToFavoritesBtn');
-        if (!favoritesBtn || !this.currentHadith) return;
-        
-        const isFavorited = this.favorites.includes(this.currentHadith.id);
-        
-        if (isFavorited) {
-            favoritesBtn.classList.add('favorite-active');
-            favoritesBtn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="star-icon"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"></polygon></svg><span>${this.localization.t('hadith.removeFromFavorites')}</span>`;
-        } else {
-            favoritesBtn.classList.remove('favorite-active');
-            favoritesBtn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="star-icon"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"></polygon></svg><span>${this.localization.t('hadith.addToFavorites')}</span>`;
-        }
-    }
-
-    showErrorState() {
-        document.getElementById('loadingState').style.display = 'none';
-        document.getElementById('hadithCard').style.display = 'none';
-        document.getElementById('errorState').style.display = 'block';
-    }
-
-    renderProgressSection() {
-        const progressSection = document.getElementById('progressSection');
-        progressSection.innerHTML = this.gamification.renderProgressCard();
-        this.gamification.updateProgressDisplay();
-    }
-
-    setupEventListeners() {
-        // Language selector
-        const languageSelect = document.getElementById('languageSelect');
-        languageSelect.value = this.settings.language;
-        languageSelect.addEventListener('change', (e) => {
-            this.settings.language = e.target.value;
-            this.localization.setLanguage(this.settings.language);
-            this.saveSettings();
-            
-            // Update favorites button text immediately when language changes
-            this.updateFavoritesButton();
+function updateReadingPreview() {
+    const content = el('readingText');
+    const control = el('expandHadith');
+    if (expandedHadith) {
+        content.classList.remove('preview');
+        control.hidden = false;
+    } else {
+        content.classList.add('preview');
+        control.hidden = ['arabicText', 'englishText'].every(id => {
+            const text = el(id);
+            return text.hidden || text.scrollHeight <= text.clientHeight + 1;
         });
-
-        // Daily goal input
-        const dailyGoalInput = document.getElementById('dailyGoalInput');
-        dailyGoalInput.value = this.settings.dailyGoal;
-        dailyGoalInput.addEventListener('change', async (e) => {
-            const newGoal = parseInt(e.target.value);
-            if (newGoal >= 1 && newGoal <= 20) {
-                this.settings.dailyGoal = newGoal;
-                this.gamification.userStats.dailyGoal = newGoal;
-                await this.saveSettings();
-                await this.gamification.saveUserStats();
-                this.renderProgressSection();
-            }
-        });
-
-        // Next Hadith button
-        document.getElementById('nextHadithBtn').addEventListener('click', async () => {
-            await this.nextHadith();
-            // Record hadith read for gamification
-            const result = await this.gamification.recordHadithRead();
-            if (result.dailyGoalMet) {
-                this.showDailyGoalCompletionCelebration();
-            }
-        });
-        
-        // Retry button
-        document.getElementById('retryBtn').addEventListener('click', () => {
-            location.reload();
-        });
-        
-        // View on Sunnah button
-        document.getElementById('viewOnSunnahBtn').addEventListener('click', () => {
-            this.addButtonPressEffect('viewOnSunnahBtn');
-            if (this.currentHadith) {
-                // Always construct the URL with correct format using hadith number
-                const hadithNum = this.currentHadith.hadithNumber || this.currentHadith.id;
-                const url = `https://sunnah.com/riyadussalihin:${hadithNum}`;
-                
-                console.log('Opening URL:', url); // Debug log
-                
-                if (typeof chrome !== 'undefined' && chrome.tabs && chrome.tabs.create) {
-                    chrome.tabs.create({ url: url });
-                } else {
-                    // Fallback to window.open for development
-                    window.open(url, '_blank');
-                }
-            }
-        });
-        
-        // Add to Favorites button
-        document.getElementById('addToFavoritesBtn').addEventListener('click', async () => {
-            await this.toggleFavorite();
-        });
-
-        // Collections button
-        document.getElementById('collectionsBtn').addEventListener('click', () => {
-            this.toggleCollectionsButton();
-            this.showCollectionsModal();
-        });
-
-        // View Favorites button
-        document.getElementById('favoritesBtn').addEventListener('click', () => {
-            this.toggleFavoritesButton();
-            this.showFavoritesModal();
-        });
-
-        // Search button
-        document.getElementById('searchBtn').addEventListener('click', () => {
-            this.toggleSearchButton();
-            this.showSearchModal();
-        });
-
-        // Previous button
-        document.getElementById('prevBtn').addEventListener('click', () => {
-            this.addButtonPressEffect('prevBtn');
-            this.previousHadith();
-        });
-
-        // Next button (explicit handler)
-        document.getElementById('nextBtn').addEventListener('click', async () => {
-            this.addButtonPressEffect('nextBtn');
-            await this.nextHadith();
-            // Record hadith read for gamification
-            const result = await this.gamification.recordHadithRead();
-            if (result.dailyGoalMet) {
-                this.showDailyGoalCompletionCelebration();
-            }
-            this.renderProgressSection();
-        });
-        
-        // Settings button
-        document.getElementById('settingsBtn').addEventListener('click', () => {
-            if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.openOptionsPage) {
-                chrome.runtime.openOptionsPage();
-            } else {
-                // Fallback to opening options page directly
-                window.open('options.html', '_blank');
-            }
-        });
-        
-        // Keyboard shortcuts
-        document.addEventListener('keydown', (e) => {
-            // Skip if user is typing in an input field or search is open
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || 
-                document.getElementById('searchModal').style.display === 'block') {
-                return;
-            }
-            
-            if (e.key === 'ArrowRight' || e.key === ' ') {
-                e.preventDefault();
-                this.nextHadith();
-                // Record hadith read for gamification when using keyboard
-                this.gamification.recordHadithRead().then(result => {
-                    if (result.dailyGoalMet) {
-                        this.showDailyGoalCompletionCelebration();
-                    }
-                    this.renderProgressSection();
-                });
-            } else if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                this.previousHadith();
-            } else if (e.key === 's' || e.key === 'S') {
-                e.preventDefault();
-                if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.openOptionsPage) {
-                    chrome.runtime.openOptionsPage();
-                } else {
-                    window.open('options.html', '_blank');
-                }
-            } else if (e.key === 'f' || e.key === 'F') {
-                e.preventDefault();
-                this.toggleFavorite();
-            } else if (e.key === '/' || (e.ctrlKey && e.key === 'k')) {
-                e.preventDefault();
-                this.showSearchModal();
-            } else if (e.key === 'Escape') {
-                e.preventDefault();
-                this.hideSearchModal();
-            }
-        });
-
-        // Listen for system theme changes
-        window.matchMedia('(prefers-color-scheme: dark)').addListener(() => {
-            if (this.settings.theme === 'auto') {
-                this.applyTheme();
-            }
-        });
-        
-        // Listen for language changes to update favorites button
-        window.addEventListener('languageChanged', () => {
-            this.updateFavoritesButton();
-        });
+        if (control.hidden) content.classList.remove('preview');
     }
-
-    async saveSettings() {
-        try {
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                await chrome.storage.local.set({ settings: this.settings });
-            } else {
-                localStorage.setItem('hadeeth-garden-settings', JSON.stringify(this.settings));
-            }
-        } catch (error) {
-            console.error('Failed to save settings:', error);
-        }
-    }
-
-    showDailyGoalCompletionCelebration() {
-        const celebration = document.createElement('div');
-        celebration.className = 'daily-goal-celebration';
-        celebration.innerHTML = `
-            <div class="celebration-content">
-                <div class="celebration-icon">🎉</div>
-                <h3 data-i18n="progress.complete">${this.localization.t('progress.complete')}</h3>
-                <p data-i18n="streak.congratulations">${this.localization.t('streak.congratulations')}</p>
-            </div>
-        `;
-        
-        // Add celebration styles
-        celebration.style.cssText = `
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) scale(0.8);
-            background: var(--card-bg);
-            border: 3px solid var(--accent-gold);
-            border-radius: var(--border-radius);
-            padding: 2rem;
-            text-align: center;
-            box-shadow: 0 10px 40px rgba(255, 215, 0, 0.4);
-            z-index: 1001;
-            opacity: 0;
-            transition: all 0.3s ease;
-        `;
-        
-        document.body.appendChild(celebration);
-        
-        // Animate in
-        setTimeout(() => {
-            celebration.style.opacity = '1';
-            celebration.style.transform = 'translate(-50%, -50%) scale(1)';
-        }, 100);
-        
-        // Remove after delay
-        setTimeout(() => {
-            celebration.style.opacity = '0';
-            celebration.style.transform = 'translate(-50%, -50%) scale(0.8)';
-            setTimeout(() => {
-                if (document.body.contains(celebration)) {
-                    document.body.removeChild(celebration);
-                }
-            }, 300);
-        }, 3000);
-    }
-
-    async toggleFavorite() {
-        if (!this.currentHadith) return;
-        
-        const hadithId = this.currentHadith.id;
-        const isFavorited = this.favorites.includes(hadithId);
-        
-        try {
-            if (isFavorited) {
-                // Remove from favorites
-                this.favorites = this.favorites.filter(id => id !== hadithId);
-            } else {
-                // Add to favorites
-                this.favorites.push(hadithId);
-            }
-            
-            // Save to storage
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                await chrome.storage.local.set({ favorites: this.favorites });
-            } else {
-                localStorage.setItem('hadeeth-garden-favorites', JSON.stringify(this.favorites));
-            }
-            
-            // Update button immediately
-            this.updateFavoritesButton();
-            
-        } catch (error) {
-            console.error('Failed to toggle favorite:', error);
-        }
-    }
-
-    showFavoritesModal() {
-        // Remove any existing modal
-        const existingModal = document.querySelector('.favorites-modal-overlay');
-        if (existingModal) {
-            existingModal.remove();
-        }
-
-        if (this.favorites.length === 0) {
-            this.showNotificationToast(this.localization.t('favorites.empty'), 'info');
-            return;
-        }
-
-        // Create modal overlay
-        const modalOverlay = document.createElement('div');
-        modalOverlay.className = 'favorites-modal-overlay';
-        modalOverlay.style.cssText = `
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10000;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        `;
-        
-        // Create modal content
-        const modalContent = document.createElement('div');
-        modalContent.className = 'favorites-modal-content';
-        const isArabic = this.settings.language === 'ar';
-        modalContent.style.cssText = `
-            background: var(--surface-color);
-            border-radius: 16px;
-            max-width: 90vw;
-            max-height: 80vh;
-            width: 700px;
-            overflow: hidden;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            transform: scale(0.8);
-            transition: transform 0.3s ease;
-            direction: ${isArabic ? 'rtl' : 'ltr'};
-        `;
-        
-        // Modal header
-        const modalHeader = document.createElement('div');
-        modalHeader.className = 'modal-header';
-        modalHeader.style.cssText = `
-            padding: 1.5rem 2rem;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--header-bg);
-        `;
-        modalHeader.innerHTML = `
-            <h2 style="margin: 0; color: var(--text-primary); font-size: 1.5rem;">${this.localization.t('favorites.title')}</h2>
-            <button class="close-modal-btn" style="
-                background: none;
-                border: none;
-                color: var(--text-secondary);
-                cursor: pointer;
-                padding: 8px;
-                border-radius: 6px;
-                transition: all 0.2s ease;
-            " aria-label="${this.localization.t('favorites.close')}">
-                <i data-feather="x" style="width: 20px; height: 20px;"></i>
-            </button>
-        `;
-        
-        // Modal body
-        const modalBody = document.createElement('div');
-        modalBody.className = 'modal-body';
-        modalBody.style.cssText = `
-            padding: 1.5rem 2rem 2rem;
-            max-height: 60vh;
-            overflow-y: auto;
-        `;
-        
-        // Favorites list
-        const favoritesList = document.createElement('div');
-        favoritesList.className = 'favorites-list';
-        favoritesList.style.cssText = `
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        `;
-        
-        this.favorites.forEach(hadithId => {
-            const hadith = this.hadithData.find(h => h.id === hadithId);
-            if (!hadith) return;
-            
-            const favoriteItem = document.createElement('div');
-            favoriteItem.className = 'favorite-item';
-            favoriteItem.style.cssText = `
-                background: var(--card-bg);
-                border: 1px solid var(--border-color);
-                border-radius: 12px;
-                padding: 1.5rem;
-                display: flex;
-                justify-content: space-between;
-                align-items: flex-start;
-                gap: 1rem;
-                transition: all 0.2s ease;
-            `;
-            
-            // Get display text based on language and settings
-            const isArabic = this.settings.language === 'ar';
-            const showArabicText = this.settings.showArabic && hadith.arabicText;
-            const showEnglishText = this.settings.showEnglish && hadith.englishText;
-            
-            let displayText = '';
-            if (isArabic && showArabicText) {
-                displayText = hadith.arabicText.substring(0, 150) + (hadith.arabicText.length > 150 ? '...' : '');
-            } else if (showEnglishText) {
-                displayText = hadith.englishText.substring(0, 150) + (hadith.englishText.length > 150 ? '...' : '');
-            } else if (showArabicText) {
-                displayText = hadith.arabicText.substring(0, 150) + (hadith.arabicText.length > 150 ? '...' : '');
-            } else {
-                displayText = hadith.englishText.substring(0, 150) + (hadith.englishText.length > 150 ? '...' : '');
-            }
-            
-            const hadithNumberText = isArabic ? `${this.localization.t('hadith.number')} ${hadith.id}` : `Hadith ${hadith.id}`;
-            const bookName = isArabic ? 'رياض الصالحين' : 'Riyāḍ al-Ṣāliḥīn';
-            
-            favoriteItem.innerHTML = `
-                <div class="favorite-content" style="flex: 1; min-width: 0;">
-                    <div class="favorite-hadith-info" style="
-                        display: flex;
-                        gap: 1rem;
-                        margin-bottom: 0.75rem;
-                        font-size: 0.875rem;
-                        color: var(--text-secondary);
-                        direction: ${isArabic ? 'rtl' : 'ltr'};
-                    ">
-                        <span class="hadith-number" style="
-                            background: var(--primary-green);
-                            color: white;
-                            padding: 0.25rem 0.75rem;
-                            border-radius: 20px;
-                            font-weight: 500;
-                        ">${hadithNumberText}</span>
-                        <span class="hadith-book">${bookName}</span>
-                    </div>
-                    <div class="favorite-text" style="
-                        color: var(--text-primary);
-                        line-height: 1.6;
-                        font-size: 0.95rem;
-                        direction: ${isArabic && showArabicText ? 'rtl' : 'ltr'};
-                        text-align: ${isArabic && showArabicText ? 'right' : 'left'};
-                        font-family: ${isArabic && showArabicText ? 'Arabic Typesetting, Times New Roman, serif' : 'Inter, system-ui, sans-serif'};
-                    ">
-                        ${displayText}
-                    </div>
-                </div>
-                <div class="favorite-actions" style="
-                    display: flex;
-                    flex-direction: column;
-                    gap: 0.5rem;
-                    flex-shrink: 0;
-                ">
-                    <button class="action-btn jump-to-btn" data-hadith-id="${hadith.id}" style="
-                        background: var(--primary-green);
-                        color: white;
-                        border: none;
-                        padding: 0.5rem 1rem;
-                        border-radius: 6px;
-                        cursor: pointer;
-                        font-size: 0.875rem;
-                        display: flex;
-                        align-items: center;
-                        gap: 0.5rem;
-                        transition: all 0.2s ease;
-                    " title="${this.localization.t('favorites.goto')}">
-                        <i data-feather="external-link" style="width: 16px; height: 16px;"></i>
-                        ${this.localization.t('favorites.goto')}
-                    </button>
-                    <button class="action-btn remove-favorite-btn" data-hadith-id="${hadith.id}" style="
-                        background: #dc3545;
-                        color: white;
-                        border: none;
-                        padding: 0.5rem 1rem;
-                        border-radius: 6px;
-                        cursor: pointer;
-                        font-size: 0.875rem;
-                        display: flex;
-                        align-items: center;
-                        gap: 0.5rem;
-                        transition: all 0.2s ease;
-                    " title="${this.localization.t('favorites.remove')}">
-                        <i data-feather="trash-2" style="width: 16px; height: 16px;"></i>
-                        ${this.localization.t('favorites.remove')}
-                    </button>
-                </div>
-            `;
-            
-            favoritesList.appendChild(favoriteItem);
-        });
-        
-        modalBody.appendChild(favoritesList);
-        
-        // Assemble modal
-        modalContent.appendChild(modalHeader);
-        modalContent.appendChild(modalBody);
-        modalOverlay.appendChild(modalContent);
-        document.body.appendChild(modalOverlay);
-        
-        // Refresh feather icons
-        if (typeof feather !== 'undefined') {
-            feather.replace();
-        }
-        
-        // Add event listeners
-        const closeBtn = modalOverlay.querySelector('.close-modal-btn');
-        closeBtn.addEventListener('click', () => {
-            modalOverlay.style.opacity = '0';
-            modalContent.style.transform = 'scale(0.8)';
-            setTimeout(() => modalOverlay.remove(), 300);
-        });
-        
-        // Close on overlay click
-        modalOverlay.addEventListener('click', (e) => {
-            if (e.target === modalOverlay) {
-                modalOverlay.style.opacity = '0';
-                modalContent.style.transform = 'scale(0.8)';
-                setTimeout(() => modalOverlay.remove(), 300);
-            }
-        });
-        
-        // Close on Escape key
-        const handleEscape = (e) => {
-            if (e.key === 'Escape') {
-                modalOverlay.style.opacity = '0';
-                modalContent.style.transform = 'scale(0.8)';
-                setTimeout(() => modalOverlay.remove(), 300);
-                document.removeEventListener('keydown', handleEscape);
-            }
-        };
-        document.addEventListener('keydown', handleEscape);
-        
-        // Jump to hadith buttons
-        modalOverlay.querySelectorAll('.jump-to-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const hadithId = parseInt(e.currentTarget.dataset.hadithId);
-                this.goToHadith(hadithId);
-                modalOverlay.style.opacity = '0';
-                modalContent.style.transform = 'scale(0.8)';
-                setTimeout(() => modalOverlay.remove(), 300);
-            });
-        });
-        
-        // Remove from favorites buttons
-        modalOverlay.querySelectorAll('.remove-favorite-btn').forEach(btn => {
-            btn.addEventListener('click', async (e) => {
-                const hadithId = parseInt(e.currentTarget.dataset.hadithId);
-                await this.removeFromFavorites(hadithId);
-                
-                // Refresh modal
-                modalOverlay.style.opacity = '0';
-                modalContent.style.transform = 'scale(0.8)';
-                setTimeout(() => {
-                    modalOverlay.remove();
-                    this.showFavoritesModal();
-                }, 300);
-            });
-        });
-        
-        // Animate modal in
-        requestAnimationFrame(() => {
-            modalOverlay.style.opacity = '1';
-            modalContent.style.transform = 'scale(1)';
-        });
-    }
-
-    async removeFromFavorites(hadithId) {
-        this.favorites = this.favorites.filter(id => id !== hadithId);
-        await this.saveFavorites();
-        this.updateFavoritesButton();
-    }
-
-    async saveFavorites() {
-        try {
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                await chrome.storage.local.set({ favorites: this.favorites });
-            } else {
-                localStorage.setItem('hadeeth-garden-favorites', JSON.stringify(this.favorites));
-            }
-        } catch (error) {
-            console.error('Failed to save favorites:', error);
-        }
-    }
-
-    showNotificationToast(message, type = 'info', hadithId = null) {
-        // Create temporary notification
-        const notification = document.createElement('div');
-        notification.className = `notification-toast ${type}`;
-        notification.textContent = message;
-        notification.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: ${type === 'success' ? 'var(--primary-green)' : type === 'error' ? '#f44336' : 'var(--text-light)'};
-            color: white;
-            padding: 1rem 1.5rem;
-            border-radius: var(--border-radius);
-            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-            z-index: 1000;
-            opacity: 0;
-            transform: translateX(100%);
-            transition: all 0.3s ease;
-        `;
-        
-        document.body.appendChild(notification);
-        
-        // Animate in
-        setTimeout(() => {
-            notification.style.opacity = '1';
-            notification.style.transform = 'translateX(0)';
-        }, 100);
-        
-        // Remove after delay
-        setTimeout(() => {
-            notification.style.opacity = '0';
-            notification.style.transform = 'translateX(100%)';
-            setTimeout(() => {
-                if (document.body.contains(notification)) {
-                    document.body.removeChild(notification);
-                }
-            }, 300);
-        }, 3000);
-        
-        // Refresh modal if open
-        const existingModal = document.querySelector('.favorites-modal-overlay');
-        if (existingModal) {
-            existingModal.remove();
-            this.showFavoritesModal();
-        }
-        
-        // Update favorite button if current hadith
-        if (hadithId && this.currentHadith && this.currentHadith.id === hadithId) {
-            this.updateFavoritesButton();
-        }
-    }
-
-    async goToHadith(hadithId) {
-        try {
-            const hadithIndex = this.hadithData.findIndex(h => h.id === hadithId);
-            if (hadithIndex !== -1) {
-                this.currentHadith = this.hadithData[hadithIndex];
-                this.currentIndex = hadithIndex;
-                
-                // Save the new index
-                if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                    await chrome.storage.local.set({ currentIndex: hadithIndex });
-                } else {
-                    localStorage.setItem('hadeeth-garden-currentIndex', hadithIndex.toString());
-                }
-                
-                // Display the hadith
-                this.displayHadith();
-                
-                // Close modal
-                const modal = document.querySelector('.favorites-modal-overlay');
-                if (modal) {
-                    modal.style.opacity = '0';
-                    setTimeout(() => modal.remove(), 300);
-                }
-                
-                // Don't show notification to avoid error message
-            }
-        } catch (error) {
-            console.error('Error going to hadith:', error);
-            this.showNotificationToast('Error loading hadith', 'error');
-        }
-    }
-
-    // Search functionality
-    showSearchModal() {
-        const modal = document.getElementById('searchModal');
-        const searchInput = document.getElementById('searchInput');
-        modal.style.display = 'block';
-        searchInput.focus();
-        
-        // Set up search event listeners if not already done
-        if (!searchInput.hasAttribute('data-listeners-added')) {
-            searchInput.addEventListener('input', (e) => {
-                this.performSearch(e.target.value);
-            });
-            
-            // Search filters
-            const filterInputs = document.querySelectorAll('input[name="searchLanguage"]');
-            filterInputs.forEach(input => {
-                input.addEventListener('change', () => {
-                    this.performSearch(searchInput.value);
-                });
-            });
-            
-            // Modal close
-            modal.querySelector('.modal-close').addEventListener('click', () => {
-                this.hideSearchModal();
-            });
-            
-            // Close modal when clicking outside
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) {
-                    this.hideSearchModal();
-                }
-            });
-            
-            searchInput.setAttribute('data-listeners-added', 'true');
-        }
-    }
-
-    hideSearchModal() {
-        const modal = document.getElementById('searchModal');
-        modal.style.display = 'none';
-        document.getElementById('searchInput').value = '';
-        document.getElementById('searchResults').innerHTML = '';
-    }
-
-    performSearch(query) {
-        const resultsContainer = document.getElementById('searchResults');
-        
-        if (!query.trim()) {
-            resultsContainer.innerHTML = '';
-            return;
-        }
-
-        // Get selected language filter
-        const selectedFilter = document.querySelector('input[name="searchLanguage"]:checked').value;
-        
-        // Search through hadith data
-        const results = this.hadithData.filter((hadith, index) => {
-            const arabicMatch = hadith.arabicText && hadith.arabicText.toLowerCase().includes(query.toLowerCase());
-            const englishMatch = hadith.englishText && hadith.englishText.toLowerCase().includes(query.toLowerCase());
-            
-            switch (selectedFilter) {
-                case 'arabic':
-                    return arabicMatch;
-                case 'english':
-                    return englishMatch;
-                default:
-                    return arabicMatch || englishMatch;
-            }
-        });
-
-        // Display results
-        if (results.length === 0) {
-            resultsContainer.innerHTML = `
-                <div class="no-results">
-                    <p data-i18n="search.noResults">No hadith found matching your search.</p>
-                </div>
-            `;
-        } else {
-            resultsContainer.innerHTML = results.slice(0, 10).map((hadith, index) => {
-                const actualIndex = this.hadithData.indexOf(hadith);
-                return `
-                    <div class="search-result" data-index="${actualIndex}">
-                        <div class="search-result-meta">
-                            <span class="search-result-book">${this.localization.getArabicChapterName(hadith.chapter || 'رياض الصالحين')}</span>
-                            <span class="search-result-number">${this.localization.t('hadith.number')} ${this.localization.formatNumber(hadith.hadithNumber || hadith.id)}</span>
-                        </div>
-                        <div class="search-result-preview">
-                            ${hadith.arabicText ? `<div class="arabic-preview" dir="rtl">${this.truncateText(hadith.arabicText, 100)}</div>` : ''}
-                            ${hadith.englishText ? `<div class="english-preview">${this.truncateText(hadith.englishText, 150)}</div>` : ''}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            // Add click handlers to search results
-            resultsContainer.querySelectorAll('.search-result').forEach(result => {
-                result.addEventListener('click', () => {
-                    const index = parseInt(result.dataset.index);
-                    this.goToHadithByIndex(index);
-                    this.hideSearchModal();
-                });
-            });
-        }
-    }
-
-    truncateText(text, maxLength) {
-        if (text.length <= maxLength) return text;
-        return text.substring(0, maxLength) + '...';
-    }
-
-    async goToHadithByIndex(index) {
-        try {
-            // Update current hadith and index
-            this.currentHadith = this.hadithData[index];
-            this.currentIndex = index;
-            
-            // Save new index
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-                await chrome.storage.local.set({ currentIndex: index });
-            } else {
-                localStorage.setItem('hadeeth-garden-currentIndex', index.toString());
-            }
-            
-            // Display the hadith with animation
-            this.displayHadith(true);
-            
-        } catch (error) {
-            console.error('Error navigating to hadith:', error);
-        }
-    }
-
-    toggleSearchButton() {
-        const searchBtn = document.getElementById('searchBtn');
-        searchBtn.classList.add('search-active');
-        
-        // Remove active state after modal closes
-        setTimeout(() => {
-            searchBtn.classList.remove('search-active');
-        }, 300);
-    }
-    
-    toggleCollectionsButton() {
-        const collectionsBtn = document.getElementById('collectionsBtn');
-        collectionsBtn.classList.add('active');
-        
-        // Remove active state after modal interaction
-        setTimeout(() => {
-            collectionsBtn.classList.remove('active');
-        }, 300);
-    }
-    
-    toggleFavoritesButton() {
-        const favoritesBtn = document.getElementById('favoritesBtn');
-        favoritesBtn.classList.add('active');
-        
-        // Remove active state after modal closes
-        setTimeout(() => {
-            favoritesBtn.classList.remove('active');
-        }, 300);
-    }
-
-    showCollectionsModal() {
-        // Remove any existing modal
-        const existingModal = document.querySelector('.collections-modal-overlay');
-        if (existingModal) {
-            existingModal.remove();
-        }
-
-        // Create modal overlay
-        const modalOverlay = document.createElement('div');
-        modalOverlay.className = 'collections-modal-overlay';
-        modalOverlay.style.cssText = `
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10000;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        `;
-        
-        // Create modal content
-        const modalContent = document.createElement('div');
-        modalContent.className = 'collections-modal-content';
-        const isArabic = this.settings.language === 'ar';
-        modalContent.style.cssText = `
-            background: var(--surface-color);
-            border-radius: 16px;
-            max-width: 90vw;
-            max-height: 80vh;
-            width: 800px;
-            overflow: hidden;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            transform: scale(0.8);
-            transition: transform 0.3s ease;
-            direction: ${isArabic ? 'rtl' : 'ltr'};
-        `;
-        
-        // Collections data
-        const collections = [
-            {
-                id: 'riyadussaliheen',
-                nameKey: 'collections.riyadussalihin',
-                status: 'available',
-                description: isArabic ? 'مجموعة من أفضل الأحاديث في الأخلاق والآداب' : 'A collection of the finest hadith on ethics and manners',
-                count: 1896,
-                icon: '🌿'
-            },
-            {
-                id: 'sahih-bukhari',
-                nameKey: 'collections.bukhari',
-                status: 'available',
-                description: isArabic ? 'أصح كتاب بعد القرآن الكريم' : 'The most authentic book after the Quran',
-                count: 10,
-                icon: '📖'
-            },
-            {
-                id: 'muslim',
-                nameKey: 'collections.muslim',
-                status: 'coming-soon',
-                description: isArabic ? 'ثاني أصح الكتب بعد البخاري' : 'Second most authentic after Bukhari',
-                count: 3033,
-                icon: '📗'
-            },
-            {
-                id: 'tirmidhi',
-                nameKey: 'collections.tirmidhi',
-                status: 'coming-soon',
-                description: isArabic ? 'مع شروحات فقهية مفيدة' : 'With useful jurisprudential explanations',
-                count: 3956,
-                icon: '📘'
-            },
-            {
-                id: 'abudawud',
-                nameKey: 'collections.abudawud',
-                status: 'coming-soon',
-                description: isArabic ? 'متخصص في الأحكام الفقهية' : 'Specialized in jurisprudential rulings',
-                count: 5274,
-                icon: '📙'
-            },
-            {
-                id: 'nasai',
-                nameKey: 'collections.nasai',
-                status: 'coming-soon',
-                description: isArabic ? 'من أدق كتب السنن' : 'One of the most precise Sunan books',
-                count: 5758,
-                icon: '📕'
-            }
-        ];
-        
-        // Modal header
-        const modalHeader = document.createElement('div');
-        modalHeader.className = 'modal-header';
-        modalHeader.style.cssText = `
-            padding: 1.5rem 2rem;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--header-bg);
-        `;
-        modalHeader.innerHTML = `
-            <h2 style="margin: 0; color: var(--text-primary); font-size: 1.5rem;">${this.localization.t('collections.title')}</h2>
-            <button class="close-modal-btn" style="
-                background: none;
-                border: none;
-                color: var(--text-secondary);
-                cursor: pointer;
-                padding: 8px;
-                border-radius: 6px;
-                transition: all 0.2s ease;
-            " aria-label="Close">
-                <i data-feather="x" style="width: 20px; height: 20px;"></i>
-            </button>
-        `;
-        
-        // Modal body
-        const modalBody = document.createElement('div');
-        modalBody.className = 'modal-body';
-        modalBody.style.cssText = `
-            padding: 2rem;
-            max-height: 60vh;
-            overflow-y: auto;
-        `;
-        
-        // Get current collection info
-        const currentCollection = collections.find(c => c.id === this.settings.collection) || collections[0];
-        
-        // Current collection section
-        const currentSection = document.createElement('div');
-        currentSection.style.cssText = `
-            margin-bottom: 2rem;
-        `;
-        currentSection.innerHTML = `
-            <h3 style="color: var(--text-primary); margin-bottom: 1rem; font-size: 1.1rem;">
-                ${this.localization.t('collections.current')}
-            </h3>
-            <div style="
-                background: var(--primary-green);
-                color: white;
-                padding: 1rem 1.5rem;
-                border-radius: 12px;
-                display: flex;
-                align-items: center;
-                gap: 1rem;
-            ">
-                <span style="font-size: 1.5rem;">${currentCollection.icon}</span>
-                <div>
-                    <h4 style="margin: 0; font-size: 1rem;">${this.localization.t(currentCollection.nameKey)}</h4>
-                    <p style="margin: 0; opacity: 0.9; font-size: 0.9rem;">
-                        ${isArabic ? `${this.localization.formatNumber(this.hadithData.length)} حديث` : `${this.localization.formatNumber(this.hadithData.length)} hadith`}
-                    </p>
-                </div>
-            </div>
-        `;
-        
-        // Available collections section
-        const availableSection = document.createElement('div');
-        availableSection.innerHTML = `
-            <h3 style="color: var(--text-primary); margin-bottom: 1rem; font-size: 1.1rem;">
-                ${this.localization.t('collections.available')}
-            </h3>
-        `;
-        
-        // Collections grid
-        const collectionsGrid = document.createElement('div');
-        collectionsGrid.style.cssText = `
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 1rem;
-        `;
-        
-        collections.slice(1).forEach(collection => {
-            const collectionCard = document.createElement('div');
-            collectionCard.className = 'collection-card';
-            collectionCard.style.cssText = `
-                background: var(--card-bg);
-                border: 1px solid var(--border-color);
-                border-radius: 12px;
-                padding: 1.5rem;
-                transition: all 0.2s ease;
-                cursor: ${collection.status === 'available' ? 'pointer' : 'not-allowed'};
-                opacity: ${collection.status === 'available' ? '1' : '0.6'};
-                position: relative;
-            `;
-            
-            collectionCard.innerHTML = `
-                <div style="display: flex; align-items: flex-start; gap: 1rem;">
-                    <span style="font-size: 2rem; flex-shrink: 0;">${collection.icon}</span>
-                    <div style="flex: 1; min-width: 0;">
-                        <h4 style="margin: 0 0 0.5rem 0; color: var(--text-primary); font-size: 1rem;">
-                            ${this.localization.t(collection.nameKey)}
-                        </h4>
-                        <p style="margin: 0 0 0.75rem 0; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.4;">
-                            ${collection.description}
-                        </p>
-                        <div style="display: flex; align-items: center; justify-content: space-between;">
-                            <span style="color: var(--text-secondary); font-size: 0.875rem;">
-                                ${isArabic ? `${this.localization.formatNumber(collection.count)} حديث` : `${this.localization.formatNumber(collection.count)} hadith`}
-                            </span>
-                            <span style="
-                                background: var(--orange-light);
-                                color: var(--orange-dark);
-                                padding: 0.25rem 0.75rem;
-                                border-radius: 20px;
-                                font-size: 0.75rem;
-                                font-weight: 500;
-                            ">
-                                ${this.localization.t('collections.comingSoon')}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            collectionsGrid.appendChild(collectionCard);
-        });
-        
-        availableSection.appendChild(collectionsGrid);
-        modalBody.appendChild(currentSection);
-        modalBody.appendChild(availableSection);
-        
-        // Assemble modal
-        modalContent.appendChild(modalHeader);
-        modalContent.appendChild(modalBody);
-        modalOverlay.appendChild(modalContent);
-        document.body.appendChild(modalOverlay);
-        
-        // Refresh feather icons
-        if (typeof feather !== 'undefined') {
-            feather.replace();
-        }
-        
-        // Add event listeners
-        const closeBtn = modalOverlay.querySelector('.close-modal-btn');
-        closeBtn.addEventListener('click', () => {
-            modalOverlay.style.opacity = '0';
-            modalContent.style.transform = 'scale(0.8)';
-            setTimeout(() => modalOverlay.remove(), 300);
-        });
-        
-        // Close on overlay click
-        modalOverlay.addEventListener('click', (e) => {
-            if (e.target === modalOverlay) {
-                modalOverlay.style.opacity = '0';
-                modalContent.style.transform = 'scale(0.8)';
-                setTimeout(() => modalOverlay.remove(), 300);
-            }
-        });
-        
-        // Close on Escape key
-        const handleEscape = (e) => {
-            if (e.key === 'Escape') {
-                modalOverlay.style.opacity = '0';
-                modalContent.style.transform = 'scale(0.8)';
-                setTimeout(() => modalOverlay.remove(), 300);
-                document.removeEventListener('keydown', handleEscape);
-            }
-        };
-        document.addEventListener('keydown', handleEscape);
-        
-        // Animate in
-        setTimeout(() => {
-            modalOverlay.style.opacity = '1';
-            modalContent.style.transform = 'scale(1)';
-        }, 10);
-    }
-    
-    closeCollectionsModal(modalOverlay, modalContent) {
-        modalOverlay.style.opacity = '0';
-        modalContent.style.transform = 'scale(0.8)';
-        setTimeout(() => modalOverlay.remove(), 300);
-        
-        // Remove active state from collections button
-        const collectionsBtn = document.getElementById('collectionsBtn');
-        collectionsBtn.classList.remove('active');
-    }
-    
-    addButtonPressEffect(buttonId) {
-        const button = document.getElementById(buttonId);
-        if (button) {
-            button.classList.add('active');
-            setTimeout(() => {
-                button.classList.remove('active');
-            }, 200);
-        }
-    }
-
-
+    control.setAttribute('aria-expanded', String(expandedHadith));
+    el('expandLabel').textContent = t(expandedHadith ? 'readLess' : 'readMore');
 }
 
-// Initialize the application when DOM is loaded
-let hadeethGardenInstance;
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        hadeethGardenInstance = new HadeethGardenTab();
-        window.hadeethGarden = hadeethGardenInstance;
+function renderReadingSource() {
+    const source = reader?.source || { collection: reader?.collection || DEFAULT_COLLECTION, section: '' };
+    el('readingSource').textContent = t(source.collection) + (source.section ? ` · ${sectionLabel(source.section)}` : '');
+}
+
+function sectionLabel(section) {
+    return section === 'introduction' ? t('introduction') : `${t('section')} ${displayDigits(section, lang)}`;
+}
+
+async function send(action, details = {}) {
+    const result = await chrome.runtime.sendMessage({ action, ...details });
+    if (!result?.ok) throw new Error(result?.error || 'Extension message failed');
+    return result.value;
+}
+
+function button(label, handler) {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.textContent = label;
+    node.addEventListener('click', handler);
+    return node;
+}
+
+function field(type, label) {
+    const input = document.createElement('input');
+    input.type = type;
+    input.className = 'field';
+    input.setAttribute('aria-label', label);
+    input.placeholder = label;
+    return input;
+}
+
+function feedback(message) {
+    clearTimeout(textStatusTimer);
+    el('status').textContent = message;
+    el('status').hidden = false;
+    textStatusTimer = setTimeout(() => { el('status').hidden = true; }, 3500);
+}
+
+function on(id, callback) {
+    el(id).addEventListener('click', () => Promise.resolve().then(callback).catch(() => feedback(t('error'))));
+}
+
+function resetAudio() {
+    if (audio) {
+        audio.pause();
+        audio = null;
+    }
+    el('play').textContent = t('play');
+}
+
+const explanationMap = {
+    'riyadussalihin:1': { id: 4560, langs: ['ar', 'en', 'fr', 'tr'] },
+    'bukhari:1': { id: 4560, langs: ['ar', 'en', 'fr', 'tr'] }
+};
+
+function showHadith(hadith, reset = true) {
+    resetAudio();
+    current = hadith;
+    haveDisplayed = true;
+    const ref = [t(hadith.collection), displayDigits(hadith.number || `URN ${hadith.urn}`, lang)].join(' · ');
+    el('reference').textContent = ref;
+    const { showArabic, showEnglish } = hadithTextPreferences(prefs, lang);
+    const ar = showArabic && Boolean(hadith.text.ar);
+    const en = showEnglish && Boolean(hadith.text.en);
+    el('arabicText').hidden = !ar && (en || !hadith.text.ar);
+    el('englishText').hidden = !en && (ar || !hadith.text.en);
+    el('arabicText').textContent = hadith.text.ar;
+    el('englishText').textContent = hadith.text.en;
+    el('grading').textContent = (lang === 'ar' ? hadith.grade.ar : hadith.grade.en) || hadith.grade.ar || hadith.grade.en;
+    el('grading').hidden = !el('grading').textContent;
+    el('source').href = sourceUrl(hadith);
+    el('favorite').checked = reader.favorites.includes(hadith.urn);
+    updateReadProgress();
+    el('readingError').hidden = true;
+    if (reset) expandedHadith = false;
+    updateReadingPreview();
+    renderReadingSource();
+    const explanation = explanationMap[`${hadith.collection}:${hadith.number}`];
+    el('explanation').hidden = !explanation;
+    if (explanation) {
+        const locale = explanation.langs.includes(lang) ? lang : 'en';
+        el('explanation').href = `https://hadeethenc.com/${locale}/browse/hadith/${explanation.id}`;
+        el('explanation').title = 'HadeethEnc · ' + new Intl.DisplayNames([lang], { type: 'language' }).of(locale);
+    }
+    el('play').hidden = !hadith.audio?.path;
+    el('loopLabel').hidden = el('play').hidden;
+    document.getElementById('reader').dataset.urn = hadith.urn;
+}
+
+function advance(details = {}) {
+    const run = async () => {
+        try {
+            const { action = 'next', ...request } = details;
+            ({ reader, hadith: current } = await send(action, request));
+            showHadith(current);
+        } catch (error) {
+            console.error('Hadith unavailable:', error.message);
+            el('readingErrorText').textContent = t('error');
+            el('readingError').hidden = false;
+            return false;
+        }
+        return true;
+    };
+    requestedHadith = requestedHadith.then(run, run);
+    return requestedHadith;
+}
+
+function updateTheme() {
+    const dark = prefs.theme === 'dark' || (prefs.theme !== 'light' && themeMedia.matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.style.setProperty('--reading-size', readingScale(prefs.fontSize));
+}
+
+function renderTimeline() {
+    el('timeline').replaceChildren(...TIMELINE.map(name => {
+        const node = document.createElement('div');
+        node.className = 'prayer-time';
+        node.dataset.prayer = name;
+        const label = document.createElement('span');
+        label.textContent = t(name);
+        const time = document.createElement('time');
+        time.dir = 'auto';
+        node.append(label, time);
+        return node;
+    }));
+}
+
+function renderClock() {
+    if (!engine) return;
+    const now = new Date();
+    const { configured, timeZone, enabled, hijriOffset } = engine.settings;
+    const zone = timeZone || undefined;
+    const minute = String(Math.floor(+now / 60000)) + lang + zone + engine.settings.is24h + hijriOffset;
+    if (minute !== lastClock) {
+        lastClock = minute;
+        if (el('goalBadge').dataset.day !== localDay(now)) updateReadProgress();
+        el('clock').textContent = engine.formatTime(now, lang);
+        el('date').textContent = new Intl.DateTimeFormat(displayLocale(lang), { dateStyle: 'medium', timeZone: zone }).format(now);
+        el('hijri').textContent = new Intl.DateTimeFormat(displayLocale(lang), { calendar: 'islamic-umalqura',
+            day: 'numeric', month: 'long', year: 'numeric', timeZone: zone })
+            .format(new Date(+now + hijriOffset * 86400000));
+    }
+    el('prayer').hidden = !enabled;
+    el('chooseLocation').hidden = configured;
+    el('timeline').hidden = !configured;
+    el('adhanTools').hidden = !configured;
+    document.querySelector('.next-prayer').hidden = !configured;
+    if (!configured) return;
+    const next = engine.getNextPrayer(now);
+    el('nextPrayer').textContent = next ? t(next.name) : '—';
+    const seconds = Math.max(0, Math.ceil((next?.time - now) / 1000)) || 0;
+    el('countdown').textContent = next ? displayDigits([Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map(n => String(n).padStart(2, '0')).join(':'), lang) : '—';
+    const times = engine.getRawTimes(now);
+    for (const tile of el('timeline').children) {
+        const name = tile.dataset.prayer;
+        tile.querySelector('time').textContent = engine.formatTime(times[name], lang);
+        tile.setAttribute('aria-current', String(name === next?.name));
+    }
+    const muted = engine.settings.globalMute || engine.settings.muteUntil > +now;
+    el('mute').textContent = t(muted ? 'unmute' : 'mute');
+    el('mute').setAttribute('aria-pressed', String(muted));
+}
+
+function listRow(title, detail, callback) {
+    const node = button(title, callback);
+    if (detail) {
+        const secondary = document.createElement('small');
+        secondary.textContent = detail;
+        node.append(document.createElement('br'), secondary);
+    }
+    return node;
+}
+
+function showPanel(name) {
+    selectedPanel = name;
+    const settings = name === 'settings';
+    panel.classList.toggle('settings-drawer', settings);
+    panel.classList.toggle('events-drawer', name === 'events');
+    panel.classList.toggle('adhkar-drawer', name === 'adhkar');
+    el('panelHeader').hidden = settings;
+    if (settings) {
+        panel.setAttribute('aria-label', t(name));
+        panel.removeAttribute('aria-labelledby');
+    } else {
+        panel.removeAttribute('aria-label');
+        panel.setAttribute('aria-labelledby', 'panelTitle');
+    }
+    el('panelTitle').textContent = t(name);
+    panelContent.replaceChildren();
+    if (!panel.open) panel.showModal();
+    return panelContent;
+}
+
+async function selectHadith(hadith) {
+    panel.close();
+    await advance({ collection: hadith.collection, urn: hadith.urn });
+}
+
+async function collections() {
+    const content = showPanel('collections');
+    const [catalog, state] = await Promise.all([getCatalog(), send('readerState')]);
+    if (selectedPanel !== 'collections') return;
+    const source = state.source || { collection: state.collection, section: '' };
+    const book = document.createElement('select');
+    const section = document.createElement('select');
+    const labeled = (key, select) => {
+        const group = document.createElement('div');
+        const title = document.createElement('label');
+        select.id = `reading-${key}`;
+        title.htmlFor = select.id;
+        title.textContent = t(key);
+        select.className = 'field';
+        group.className = 'stack'; group.append(title, select);
+        return group;
+    };
+    const sectionControl = labeled('section', section);
+    for (const entry of catalog.collections) book.add(new Option(t(entry.id), entry.id));
+    book.value = source.collection;
+    const info = document.createElement('p');
+    info.className = 'drawer-hint'; info.textContent = t('readingChoiceHint');
+    const apply = button(t('applyBook'), async () => {
+        apply.disabled = true;
+        if (await advance({ action: 'setReadingSource', collection: book.value, section: section.value })) {
+            if (selectedPanel === 'collections') panel.close();
+        } else {
+            info.textContent = t('error'); apply.disabled = false;
+        }
     });
-} else {
-    hadeethGardenInstance = new HadeethGardenTab();
-    window.hadeethGarden = hadeethGardenInstance;
+    apply.className = 'primary';
+    let pending = 0;
+    async function updateSections(initial = '') {
+        const request = ++pending;
+        apply.disabled = true;
+        section.disabled = true;
+        const rows = await getCollection(book.value);
+        if (request !== pending || selectedPanel !== 'collections') return;
+        const sections = collectionSections(rows);
+        section.replaceChildren(new Option(t('allSections'), ''), ...sections.map(value => new Option(sectionLabel(value), value)));
+        section.value = sections.includes(initial) ? initial : '';
+        sectionControl.hidden = !sections.length;
+        section.disabled = false;
+        apply.disabled = false;
+    }
+    book.addEventListener('change', () => updateSections().catch(() => feedback(t('error'))));
+    content.append(info, labeled('collection', book), sectionControl, apply);
+    await updateSections(source.section);
 }
+
+async function search() {
+    const content = showPanel('search');
+    const catalog = await getCatalog();
+    if (selectedPanel !== 'search') return;
+    const choice = document.createElement('select');
+    choice.className = 'field';
+    choice.setAttribute('aria-label', t('collection'));
+    for (const entry of catalog.collections) choice.add(new Option(t(entry.id), entry.id));
+    choice.value = reader?.source?.collection || reader?.collection || DEFAULT_COLLECTION;
+    const input = field('search', t('search'));
+    const results = document.createElement('div');
+    results.className = 'stack';
+    let run = 0;
+    let timer;
+    async function find() {
+        const token = ++run;
+        const query = searchText(input.value.trim());
+        if (!query) { results.replaceChildren(); return; }
+        results.textContent = t('loading');
+        try {
+            const rows = await getCollection(choice.value);
+            if (token !== run || selectedPanel !== 'search') return;
+            const reference = /^\d+\s*[a-z]?$/i.test(query);
+            const referenceKey = query.replace(/\s/g, '');
+            const matching = rows.filter(h => h.text.ar || h.text.en).filter(h => reference
+                ? searchText(h.number).replace(/\s/g, '') === referenceKey
+                : [h.text.ar, h.text.en, h.chapter?.ar, h.chapter?.en].some(text => searchText(text).includes(query))).slice(0, 35);
+            results.replaceChildren(...matching.map(h => listRow(
+                (lang === 'ar' ? h.text.ar || h.text.en : h.text.en || h.text.ar).slice(0, 154), displayDigits(h.number, lang), () => selectHadith(h))));
+            if (!matching.length) results.textContent = t('noResults');
+        } catch { results.textContent = t('error'); }
+    }
+    input.addEventListener('input', () => { clearTimeout(timer); ++run; timer = setTimeout(find, 160); });
+    choice.addEventListener('change', find);
+    content.append(choice, input, results);
+    input.focus();
+}
+
+async function favorites() {
+    const content = showPanel('favorites');
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    const file = field('file', t('import'));
+    file.hidden = true;
+    file.accept = '.json,application/json';
+    file.addEventListener('change', async () => {
+        try {
+            if (!file.files[0] || file.files[0].size > 5 * 1024 * 1024) throw new Error('Invalid file');
+            const parsed = JSON.parse(await file.files[0].text());
+            if (!Array.isArray(parsed.favorites)) throw new Error('Invalid favorites');
+            reader = await send('importFavorites', { favorites: parsed.favorites });
+            if (current) el('favorite').checked = reader.favorites.includes(current.urn);
+            favorites();
+        } catch { feedback(t('error')); }
+    });
+    actions.append(button(t('import'), () => file.click()), button(t('export'), () => {
+        const blob = new Blob([JSON.stringify({ version: '1.4.0', favorites: reader.favorites }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = 'hadith-garden-favorites.json'; link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }), file);
+    const rows = document.createElement('div');
+    rows.className = 'stack';
+    rows.textContent = t('loading');
+    content.append(actions, rows);
+    const selected = new Set((reader = await send('readerState')).favorites);
+    if (selected.size) {
+        const { collections } = await getCatalog();
+        const found = [];
+        for (const entry of collections) {
+            if (selectedPanel !== 'favorites') return;
+            for (const hadith of await getCollection(entry.id)) {
+                if (selected.has(hadith.urn)) found.push(hadith);
+            }
+        }
+        rows.replaceChildren(...found.map(h => listRow((lang === 'ar' ? h.text.ar : h.text.en || h.text.ar).slice(0, 126),
+            `${t(h.collection)} · ${h.number}`, () => selectHadith(h))));
+        if (found.length) return;
+    }
+    rows.textContent = t('noResults');
+}
+
+function updateReadProgress() {
+    if (!reader) return;
+    const day = localDay();
+    const read = reader.confirmedReads?.[day] || [];
+    const marked = read.includes(current?.urn);
+    el('markRead').hidden = !current;
+    el('markRead').setAttribute('aria-pressed', String(marked));
+    el('markReadLabel').textContent = t(marked ? 'markedRead' : 'markRead');
+    const badge = el('goalBadge');
+    badge.dataset.day = day;
+    badge.textContent = readingProgressText(read.length, reader.dailyGoal, lang);
+}
+
+async function toggleRead() {
+    if (!current) return;
+    const { urn, collection } = current;
+    const enabled = !(reader.confirmedReads?.[localDay()] || []).includes(urn);
+    const control = el('markRead');
+    control.disabled = true;
+    try {
+        const result = await chrome.runtime.sendMessage({ action: 'markRead', urn, collection, enabled });
+        if (!result) { feedback(t('reloadTab')); return; }
+        if (!result.ok) throw new Error(result.error || 'Could not mark hadith as read');
+        reader = result.value;
+        updateReadProgress();
+        feedback(t(enabled ? 'readCounted' : 'readUndone'));
+    } catch (error) {
+        feedback(t(/Extension context invalidated|Receiving end does not exist|message port closed/i.test(error.message) ? 'reloadTab' : 'readSaveError'));
+    } finally { control.disabled = false; }
+}
+
+async function goal() {
+    const content = showPanel('goal');
+    reader = await send('readerState');
+    if (selectedPanel !== 'goal') return;
+    const read = reader.confirmedReads?.[localDay()]?.length || 0;
+    const card = document.createElement('section');
+    card.className = 'goal-summary';
+    const count = document.createElement('strong');
+    count.id = 'readingProgress'; count.dir = 'auto';
+    count.textContent = readingProgressText(read, reader.dailyGoal, lang, true);
+    const progress = document.createElement('progress');
+    progress.max = reader.dailyGoal; progress.value = Math.min(read, reader.dailyGoal);
+    progress.setAttribute('aria-label', t('readToday'));
+    const title = document.createElement('h3');
+    title.textContent = t(read >= reader.dailyGoal ? 'goalReached' : 'readToday');
+    card.append(title, count, progress);
+    const help = document.createElement('p');
+    help.className = 'drawer-hint'; help.textContent = t('goalHelp');
+    const form = document.createElement('form');
+    form.className = 'stack';
+    const label = document.createElement('label');
+    label.htmlFor = 'dailyTarget'; label.textContent = t('dailyTarget');
+    const input = field('number', t('dailyTarget'));
+    input.id = 'dailyTarget'; input.min = 1; input.max = 20; input.required = true; input.value = reader.dailyGoal;
+    const save = document.createElement('button');
+    save.type = 'submit'; save.className = 'primary'; save.textContent = t('saveGoal');
+    const confirmation = document.createElement('p');
+    confirmation.className = 'drawer-hint'; confirmation.setAttribute('role', 'status');
+    form.append(label, input, save, confirmation);
+    form.addEventListener('submit', async event => {
+        event.preventDefault(); save.disabled = true;
+        try {
+            reader = await send('dailyGoal', { goal: input.value });
+            updateReadProgress();
+            const nowRead = reader.confirmedReads?.[localDay()]?.length || 0;
+            count.textContent = readingProgressText(nowRead, reader.dailyGoal, lang, true);
+            progress.max = reader.dailyGoal; progress.value = Math.min(nowRead, reader.dailyGoal);
+            title.textContent = t(nowRead >= reader.dailyGoal ? 'goalReached' : 'readToday');
+            confirmation.textContent = t('goalSaved');
+        } catch { confirmation.textContent = t('error'); }
+        finally { save.disabled = false; }
+    });
+    content.append(card, help, form);
+}
+
+async function readExtras() {
+    extras = (await chrome.storage.local.get('extras')).extras || {};
+    renderLinks();
+}
+
+function updateExtras(patch) {
+    const write = extrasWrite.then(async () => {
+        const stored = (await chrome.storage.local.get('extras')).extras || {};
+        const next = { ...stored, ...(typeof patch === 'function' ? patch(stored) : patch) };
+        await chrome.storage.local.set({ extras: next });
+        extras = next;
+        renderLinks();
+        return next;
+    });
+    extrasWrite = write.catch(() => {});
+    return write;
+}
+
+function renderLinks() {
+    const shortcuts = el('shortcuts');
+    shortcuts.replaceChildren(...(extras.links || []).flatMap(item => {
+        const href = safeLink(item.url);
+        if (!href) return [];
+        const node = document.createElement('a');
+        node.href = href;
+        node.textContent = item.name;
+        node.rel = 'noopener noreferrer';
+        return [node];
+    }));
+    shortcuts.hidden = !shortcuts.childElementCount;
+}
+
+function links() {
+    const content = showPanel('links');
+    const hint = document.createElement('p'); hint.className = 'drawer-hint'; hint.textContent = t('linksHelp');
+    const list = document.createElement('div'); list.className = 'stack';
+    const message = document.createElement('p'); message.className = 'drawer-hint'; message.setAttribute('role', 'status');
+    function parse(name, url) {
+        const href = websiteInputUrl(url.value);
+        if (!href) { message.textContent = t('invalidWebsite'); url.focus(); return null; }
+        return { name: (name.value.trim() || new URL(href).hostname).slice(0, 40), url: href };
+    }
+    async function saveLinks(items) {
+        try {
+            await updateExtras({ links: items });
+            if (selectedPanel === 'links') links();
+        } catch { message.textContent = t('linkSaveError'); }
+    }
+    (extras.links || []).forEach((link, i) => {
+        const row = document.createElement('div'); row.className = 'row';
+        const name = field('text', t('name')); name.value = link.name;
+        const url = field('url', t('url')); url.value = link.url;
+        url.dir = 'ltr';
+        row.append(name, url, button(t('edit'), async () => {
+            const item = parse(name, url);
+            if (!item) return;
+            const updated = [...extras.links]; updated[i] = item;
+            await saveLinks(updated);
+        }), button(t('remove'), () => saveLinks(extras.links.filter((_, ix) => i !== ix))));
+        list.append(row);
+    });
+    const name = field('text', t('name'));
+    const url = field('url', t('url'));
+    url.dir = 'ltr'; url.placeholder = 'sunnah.com';
+    const add = button(t('add'), async () => {
+        const item = parse(name, url);
+        if (!item) return;
+        if (extras.links?.length >= 20) { message.textContent = t('linkLimit'); return; }
+        add.disabled = true;
+        try { await saveLinks([...(extras.links || []), item]); }
+        finally { add.disabled = false; }
+    });
+    content.append(hint, list, name, url, add, message);
+}
+
+function events() {
+    const content = showPanel('events');
+    const hint = document.createElement('small'); hint.textContent = t('estimates');
+    const { timeZone, hijriOffset } = engine.settings;
+    const days = upcomingEvents(new Date(), timeZone, hijriOffset, 366);
+    const locale = displayLocale(lang);
+    const gregorian = new Intl.DateTimeFormat(locale, { calendar: 'gregory', dateStyle: 'medium', timeZone: 'UTC' });
+    const dateOptions = { calendar: 'islamic-umalqura', timeZone: 'UTC', month: 'long', year: 'numeric' };
+    const hijri = new Intl.DateTimeFormat(locale, { ...dateOptions, day: 'numeric' });
+    const monthName = new Intl.DateTimeFormat(locale, dateOptions);
+    function dateList(events, showNames) {
+        const list = document.createElement('ul'); list.className = 'event-list';
+        for (const evt of events) {
+            const item = document.createElement('li');
+            if (showNames) { const title = document.createElement('strong'); title.textContent = t(evt.id); item.append(title); }
+            const dates = document.createElement('div'); dates.className = 'event-dates';
+            for (const [kind, formatted] of [['hijri', hijri.format(evt.hijriDate)], ['gregorian', gregorian.format(evt.when)]]) {
+                const cell = document.createElement('div'); cell.className = `event-${kind}`;
+                const label = document.createElement('small'); label.textContent = t(kind === 'hijri' ? 'hijriCalendar' : 'gregorianCalendar');
+                const date = document.createElement(kind === 'gregorian' ? 'time' : 'bdi');
+                if (kind === 'gregorian') date.dateTime = evt.when.toISOString().slice(0, 10);
+                date.textContent = formatted; cell.append(label, date); dates.append(cell);
+            }
+            item.append(dates); list.append(item);
+        }
+        return list;
+    }
+    const occasions = document.createElement('section'); occasions.id = 'eventOccasions';
+    const fasting = document.createElement('section'); fasting.id = 'eventFasting';
+    const groups = [[occasions, 'upcomingOccasions'], [fasting, 'voluntaryFasting']];
+    const controls = document.createElement('div'); controls.className = 'event-filters';
+    const scroll = document.createElement('div'); scroll.className = 'event-scroll';
+    scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', t('events'));
+    for (const [section, key] of groups) {
+        section.className = 'event-group'; section.setAttribute('aria-label', t(key));
+        section.hidden = section !== occasions;
+        const control = button(t(key), () => {
+            for (const [group, groupKey] of groups) {
+                group.hidden = group !== section;
+                el(`filter-${groupKey}`).setAttribute('aria-pressed', String(group === section));
+            }
+            scroll.scrollTop = 0;
+        });
+        control.id = `filter-${key}`; control.setAttribute('aria-controls', section.id);
+        control.setAttribute('aria-pressed', String(section === occasions));
+        controls.append(control); scroll.append(section);
+    }
+    const months = new Map();
+    for (const evt of days.filter(evt => !evt.fasting)) {
+        if (!months.has(evt.hijriMonth)) months.set(evt.hijriMonth, []);
+        months.get(evt.hijriMonth).push(evt);
+    }
+    for (const events of months.values()) {
+        const title = document.createElement('h3'); title.textContent = monthName.format(events[0].hijriDate);
+        occasions.append(title, dateList(events, true));
+    }
+    const window = document.createElement('small'); window.textContent = t('fastingWindow');
+    fasting.append(window);
+    for (const key of ['whiteDays', 'weeklyFast']) {
+        const title = document.createElement('h3'); title.textContent = t(key);
+        fasting.append(title, dateList(days.filter(evt => evt.id === key && evt.days < 30), false));
+    }
+    content.append(hint, controls, scroll);
+}
+
+async function adhkar(type = 'morning', focusSection = false) {
+    activeAdhkarSection = type;
+    const content = showPanel('adhkar');
+    const tabs = document.createElement('nav');
+    tabs.className = 'adhkar-tabs';
+    tabs.setAttribute('aria-label', t('adhkar'));
+    for (const name of ['morning', 'evening', 'custom']) {
+        const tab = button(t(name), () => adhkar(name, true));
+        tab.setAttribute('aria-pressed', String(name === type));
+        tabs.append(tab);
+    }
+    const overview = document.createElement('div');
+    overview.className = 'adhkar-overview';
+    const scroll = document.createElement('div');
+    scroll.className = 'adhkar-scroll';
+    content.append(tabs, overview, scroll);
+    if (focusSection) tabs.querySelector('[aria-pressed="true"]').focus();
+    overview.textContent = t('loading');
+    let rows;
+    try {
+        if (type === 'custom') rows = extras.customAdhkar || [];
+        else {
+            adhkarData ||= localJson('data/adhkar.json').catch(error => { adhkarData = null; throw error; });
+            rows = (await adhkarData).filter(row => row.type === 0 || row.type === (type === 'morning' ? 1 : 2));
+        }
+    } catch {
+        overview.textContent = t('error');
+        overview.append(button(t('retry'), () => adhkar(type, true)));
+        return;
+    }
+    if (!scroll.isConnected || !panel.open) return;
+
+    const todayCounts = (state = extras) => state.adhkarDay === new Date().toDateString() ? state.adhkarCounts || {} : {};
+    const keyFor = row => `${type}:${row.id}`;
+    const showEnglish = hadithTextPreferences(prefs, lang).showEnglish;
+    const message = document.createElement('p');
+    message.className = 'adhkar-message';
+    message.setAttribute('role', 'status');
+    const completed = document.createElement('bdi');
+    completed.setAttribute('role', 'status');
+    const overviewLabel = document.createElement('span');
+    overviewLabel.textContent = t('adhkarCompleted');
+    overview.replaceChildren(overviewLabel, completed);
+    const refreshOverview = () => {
+        const saved = todayCounts();
+        completed.textContent = readingProgressText(rows.filter(row => (saved[keyFor(row)] || 0) >= row.count).length, rows.length, lang, true);
+    };
+    refreshOverview();
+    scroll.append(message);
+    const handle = async action => {
+        message.textContent = '';
+        try { await action(); }
+        catch { message.textContent = t('error'); }
+    };
+
+    const list = document.createElement('ol');
+    list.className = 'adhkar-list';
+    list.setAttribute('role', 'list');
+    rows.forEach((row, index) => {
+        const card = document.createElement('li');
+        card.className = 'adhkar-card';
+        const heading = document.createElement('div');
+        heading.className = 'adhkar-card-meta';
+        const ordinal = document.createElement('bdi');
+        ordinal.textContent = displayDigits(index + 1, lang);
+        const progress = document.createElement('progress');
+        progress.max = row.count;
+        progress.setAttribute('aria-label', `${t('adhkarRepetitions')} ${ordinal.textContent}`);
+        const count = document.createElement('bdi');
+        count.className = 'adhkar-count';
+        heading.append(ordinal, progress, count);
+        const text = document.createElement('p');
+        text.className = 'adhkar-text';
+        text.dir = type === 'custom' ? 'auto' : 'rtl';
+        if (type !== 'custom') text.lang = 'ar';
+        text.textContent = row.text;
+        card.append(heading, text);
+        if (showEnglish && row.translation) {
+            const translation = document.createElement('p');
+            translation.className = 'adhkar-translation';
+            translation.lang = 'en';
+            translation.dir = 'ltr';
+            translation.textContent = row.translation;
+            card.append(translation);
+        }
+        if (showEnglish && row.source) {
+            const details = document.createElement('details');
+            details.className = 'adhkar-source';
+            const summary = document.createElement('summary');
+            summary.textContent = t('adhkarSource');
+            const source = document.createElement('p');
+            source.lang = 'en';
+            source.dir = 'ltr';
+            source.textContent = row.source;
+            details.append(summary, source);
+            card.append(details);
+        }
+        const controls = document.createElement('div');
+        controls.className = 'adhkar-controls';
+        const key = keyFor(row);
+        const saveCount = reset => handle(async () => {
+            await updateExtras(stored => {
+                const saved = todayCounts(stored);
+                return {
+                    adhkarDay: new Date().toDateString(),
+                    adhkarCounts: { ...saved, [key]: reset ? 0 : Math.min(row.count, (saved[key] || 0) + 1) }
+                };
+            });
+            refreshCount();
+            refreshOverview();
+        });
+        const counter = button('', () => {
+            if (counter.getAttribute('aria-disabled') !== 'true') saveCount(false);
+        });
+        counter.className = 'adhkar-counter';
+        const reset = button(t('reset'), () => saveCount(true));
+        const refreshCount = () => {
+            const value = todayCounts()[key] || 0;
+            const done = value >= row.count;
+            progress.value = value;
+            count.textContent = readingProgressText(value, row.count, lang, true);
+            counter.textContent = t(done ? 'adhkarDone' : 'adhkarCount');
+            counter.setAttribute('aria-disabled', String(done));
+            reset.disabled = value === 0;
+            card.classList.toggle('adhkar-done', done);
+        };
+        refreshCount();
+        controls.append(counter, reset);
+        if (type === 'custom') controls.append(button(t('remove'), () => handle(async () => {
+            await updateExtras(stored => ({ customAdhkar: (stored.customAdhkar || []).filter(item => item.id !== row.id) }));
+            if (scroll.isConnected) adhkar(type, true);
+        })));
+        card.append(controls);
+        list.append(card);
+    });
+    scroll.append(list);
+    if (type !== 'custom') return;
+
+    const form = document.createElement('form');
+    form.className = 'adhkar-form';
+    const input = field('text', t('adhkarPersonalText')); input.maxLength = 500; input.required = true; input.dir = 'auto';
+    const count = field('number', t('adhkarRepetitions')); count.min = 1; count.max = 1000; count.value = 1; count.required = true;
+    const countLabel = document.createElement('label');
+    countLabel.textContent = t('adhkarRepetitions');
+    countLabel.append(count);
+    const add = document.createElement('button');
+    add.type = 'submit'; add.className = 'primary'; add.textContent = t('add');
+    if (rows.length >= 40) {
+        add.disabled = true;
+        message.textContent = t('adhkarLimit');
+    }
+    form.append(input, countLabel, add);
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text || add.disabled) return;
+        add.disabled = true;
+        handle(async () => {
+            try {
+                await updateExtras(stored => ({
+                    customAdhkar: [...(stored.customAdhkar || []), { id: crypto.randomUUID(), text, count: Number(count.value) }].slice(0, 40)
+                }));
+                if (scroll.isConnected) adhkar(type, true);
+            } finally { add.disabled = false; }
+        });
+    });
+    scroll.insertBefore(form, list);
+    if (!rows.length) message.textContent = t('adhkarEmpty');
+}
+
+async function renderPrefs() {
+    const stored = await chrome.storage.local.get(['settings','prayerSettings']);
+    const oldPrefs = prefs;
+    prefs = stored.settings || {};
+    const languageChanged = (prefs.language || 'en') !== lang;
+    const previousText = hadithTextPreferences(oldPrefs, lang);
+    setLanguage(prefs.language);
+    const nextText = hadithTextPreferences(prefs, lang);
+    const appearanceChanged = languageChanged || !engine || oldPrefs.fontSize !== prefs.fontSize ||
+        previousText.showArabic !== nextText.showArabic || previousText.showEnglish !== nextText.showEnglish;
+    if (languageChanged) {
+        clearTimeout(textStatusTimer);
+        el('status').hidden = true;
+    }
+    document.title = t('brand');
+    updateTheme();
+    engine = new HadeethPrayerEngine(stored.prayerSettings);
+    const request = ++locationRequest;
+    const settings = engine.settings;
+    el('location').textContent = settings.configured ? prayerLocation(settings, lang) : '';
+    if (settings.configured) resolvePrayerLocation(settings, lang).then(name => {
+        if (request === locationRequest) el('location').textContent = name;
+    });
+    renderTimeline();
+    renderClock();
+    if (current && appearanceChanged) showHadith(current, false);
+    if (panel.open && selectedPanel === 'adhkar' && (languageChanged || previousText.showEnglish !== nextText.showEnglish)) {
+        await adhkar(activeAdhkarSection, true);
+    }
+}
+
+function openSettings(location = false) {
+    const content = showPanel('settings');
+    const frame = document.createElement('iframe');
+    frame.title = t('settings');
+    frame.allow = 'geolocation';
+    frame.src = 'options.html?panel=1' + (location ? '&location=1' : '');
+    content.append(frame);
+}
+
+async function share(copyOnly) {
+    if (!current) return;
+    const text = [current.text.ar, current.text.en, sourceUrl(current)].filter(Boolean).join('\n\n');
+    if (!copyOnly && navigator.share) {
+        try { await navigator.share({ text }); return; } catch (error) { if (error.name === 'AbortError') return; }
+    }
+    await navigator.clipboard.writeText(text);
+    feedback(t('copied'));
+}
+
+on('next', () => advance({ direction: 'next', from: current?.urn }));
+on('previous', () => advance({ direction: 'previous', from: current?.urn }));
+on('retry', () => advance());
+on('expandHadith', () => {
+    expandedHadith = !expandedHadith;
+    updateReadingPreview();
+    if (expandedHadith) el('readingText').scrollIntoView({ block: 'start' });
+    else el('expandHadith').scrollIntoView({ block: 'nearest' });
+});
+on('settings', () => openSettings());
+on('chooseLocation', () => openSettings(true));
+on('closePanel', () => panel.close());
+on('collections', collections);
+on('search', search);
+on('favorites', favorites);
+on('goal', goal);
+on('markRead', toggleRead);
+on('events', events);
+on('links', links);
+on('adhkar', () => adhkar());
+on('copy', () => share(true));
+on('share', () => share(false));
+on('whatsNew', () => {
+    const content = showPanel('whatsNew');
+    const version = document.createElement('strong'); version.textContent = chrome.runtime.getManifest().version;
+    const notes = document.createElement('p'); notes.textContent = t('newSummary'); content.append(version, notes);
+});
+on('play', async () => {
+    if (audio && !audio.paused) { audio.pause(); el('play').textContent = t('play'); return; }
+    if (!current.audio?.path) return;
+    audio ||= new Audio(chrome.runtime.getURL(current.audio.path));
+    audio.loop = el('loop').checked;
+    audio.onended = () => { el('play').textContent = t('play'); };
+    await audio.play(); el('play').textContent = t('stop');
+});
+el('loop').addEventListener('change', () => { if (audio) audio.loop = el('loop').checked; });
+el('favorite').addEventListener('change', async () => {
+    if (!current) return;
+    try { reader = await send('favorite', { urn: current.urn, enabled: el('favorite').checked }); }
+    catch { el('favorite').checked = reader.favorites.includes(current.urn); feedback(t('error')); }
+});
+on('stopAdhan', () => send('stopAdhan'));
+async function setMute(muteUntil, globalMute) {
+    const stored = (await chrome.storage.local.get('prayerSettings')).prayerSettings || {};
+    await chrome.storage.local.set({ prayerSettings: { ...stored, muteUntil, globalMute } });
+}
+on('mute', () => setMute(0, !(engine.settings.globalMute || engine.settings.muteUntil > Date.now())));
+on('mute30', () => setMute(Date.now() + 30 * 60 * 1000, engine.settings.globalMute));
+panel.addEventListener('close', () => { selectedPanel = null; panelContent.replaceChildren(); });
+window.addEventListener('message', event => {
+    if (event.origin === location.origin && event.source === panelContent.querySelector('iframe')?.contentWindow
+        && ['garden:saved', 'garden:closed'].includes(event.data?.type)) {
+        panel.close();
+        if (event.data.type === 'garden:saved') renderPrefs().catch(console.error);
+    }
+});
+chrome.runtime.onMessage.addListener(message => {
+    if (message.action === 'garden:activated' && message.tabId === tabId && haveDisplayed) advance();
+});
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) resetAudio();
+    else renderClock();
+});
+document.addEventListener('keydown', event => {
+    if (panel.open || event.altKey || event.ctrlKey || event.metaKey ||
+        event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        if (event.target.closest('.reading-text')) return;
+        const next = (event.key === 'ArrowRight') !== (lang === 'ar');
+        advance({ direction: next ? 'next' : 'previous', from: current?.urn });
+    } else if (event.key === '/') { event.preventDefault(); search(); }
+});
+themeMedia.addEventListener('change', updateTheme);
+window.addEventListener('resize', updateReadingPreview);
+document.fonts.ready.then(updateReadingPreview);
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes.settings || changes.prayerSettings) renderPrefs().catch(console.error);
+    if (changes.extras) readExtras().catch(console.error);
+    if (changes.reader?.newValue && current) {
+        reader = changes.reader.newValue;
+        el('favorite').checked = reader.favorites.includes(current.urn);
+        renderReadingSource();
+        updateReadProgress();
+    }
+});
+(async () => {
+    translate();
+    el('readingErrorText').textContent = t('loading');
+    el('readingError').hidden = false;
+    el('retry').hidden = true;
+    try {
+        [tabId] = await Promise.all([send('tabIdentity'), renderPrefs(), readExtras()]);
+        await advance();
+    } catch (error) {
+        console.error(error);
+        el('readingErrorText').textContent = t('error');
+    } finally { el('retry').hidden = false; }
+    setInterval(renderClock, 1000);
+})();

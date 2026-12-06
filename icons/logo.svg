@@ -1,51 +1,30 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <!-- Background -->
-    <rect width="64" height="64" rx="12" fill="url(#logoGradient)"/>
-    
-    <!-- Open Book - Left Page -->
-    <path d="M8 18 L32 20 L32 50 L8 48 Z" 
-          fill="white" 
-          opacity="0.95" 
-          stroke="rgba(46, 125, 50, 0.3)" 
-          stroke-width="0.5"/>
-    
-    <!-- Open Book - Right Page -->
-    <path d="M32 20 L56 18 L56 48 L32 50 Z" 
-          fill="white" 
-          opacity="0.95" 
-          stroke="rgba(46, 125, 50, 0.3)" 
-          stroke-width="0.5"/>
-    
-    <!-- Book Spine/Binding -->
-    <line x1="32" y1="20" x2="32" y2="50" 
-          stroke="rgba(46, 125, 50, 0.4)" 
-          stroke-width="1"/>
-    
-    <!-- Text Lines - Left Page -->
-    <line x1="12" y1="25" x2="28" y2="25.5" stroke="rgba(46, 125, 50, 0.6)" stroke-width="0.8"/>
-    <line x1="12" y1="28" x2="26" y2="28.5" stroke="rgba(46, 125, 50, 0.5)" stroke-width="0.8"/>
-    <line x1="12" y1="31" x2="28" y2="31.5" stroke="rgba(46, 125, 50, 0.6)" stroke-width="0.8"/>
-    <line x1="12" y1="34" x2="24" y2="34.5" stroke="rgba(46, 125, 50, 0.4)" stroke-width="0.8"/>
-    
-    <!-- Text Lines - Right Page -->
-    <line x1="36" y1="25.5" x2="52" y2="25" stroke="rgba(46, 125, 50, 0.6)" stroke-width="0.8"/>
-    <line x1="38" y1="28.5" x2="52" y2="28" stroke="rgba(46, 125, 50, 0.5)" stroke-width="0.8"/>
-    <line x1="36" y1="31.5" x2="52" y2="31" stroke="rgba(46, 125, 50, 0.6)" stroke-width="0.8"/>
-    <line x1="40" y1="34.5" x2="52" y2="34" stroke="rgba(46, 125, 50, 0.4)" stroke-width="0.8"/>
-    
-    <!-- Islamic Decoration - Small ornament at top -->
-    <circle cx="32" cy="13" r="2" fill="rgba(255, 215, 0, 0.8)"/>
-    <circle cx="32" cy="13" r="1" fill="rgba(46, 125, 50, 0.9)"/>
-    
-    <!-- Page Shadows for depth -->
-    <path d="M30 20 L30 50 L32 50 L32 20 Z" fill="rgba(46, 125, 50, 0.1)"/>
-    <path d="M32 20 L34 20 L34 50 L32 50 Z" fill="rgba(46, 125, 50, 0.1)"/>
-    
-    <defs>
-        <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#4CAF50"/>
-            <stop offset="50%" stop-color="#66BB6A"/>
-            <stop offset="100%" stop-color="#2E7D32"/>
-        </linearGradient>
-    </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="emerald" x1=".1" y1="0" x2=".86" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#267a5b"/>
+      <stop offset=".55" stop-color="#114b3a"/>
+      <stop offset="1" stop-color="#092b24"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".15" y1="0" x2=".82" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff0b4"/>
+      <stop offset="1" stop-color="#cf9650"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fffdf0"/>
+      <stop offset="1" stop-color="#e8d7a8"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="122" height="122" rx="27" fill="url(#emerald)"/>
+  <rect x="6" y="6" width="116" height="116" rx="24" fill="none" stroke="#abcfab" stroke-opacity=".4" stroke-width="1.5"/>
+  <path d="M19 54v-6a45 45 0 0 1 90 0v6" fill="none" stroke="#d4bf81" stroke-opacity=".29" stroke-width="1.8"/>
+  <path d="M64 75c0-13-1-27 11-39" fill="none" stroke="#d5e6a4" stroke-width="4" stroke-linecap="round"/>
+  <path d="M64 58C49 60 38 49 37 35c16 0 28 8 27 23Z" fill="#83c793"/>
+  <path d="M64 49c0-17 8-26 25-29-1 15-10 29-25 29Z" fill="url(#gold)"/>
+  <path d="M23 69c17-4 31 0 41 10 10-10 24-14 41-10v31c-16-3-30 1-38 7a5 5 0 0 1-6 0c-8-6-22-10-38-7Z" fill="#0b2922" stroke="url(#gold)" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M26 62c15-3 28 1 36 9v30c-9-7-22-10-36-8Z" fill="url(#paper)"/>
+  <path d="M102 62c-15-3-28 1-36 9v30c9-7 22-10 36-8Z" fill="#fff7d9"/>
+  <g fill="none" stroke="#587768" stroke-width="2.6" stroke-linecap="round">
+    <path d="M34 72c7 0 13 2 20 6m-20 3c6 0 12 1 17 4"/>
+    <path d="M94 72c-7 0-13 2-20 6m20 3c-6 0-12 1-17 4"/>
+  </g>
 </svg>

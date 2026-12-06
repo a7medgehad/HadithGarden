@@ -1,0 +1,72 @@
+{
+  "en": {
+    "brand": "Hadith Garden",
+    "title": "Hadith Garden: Hadith, Prayer Times & Adhkar for Chrome",
+    "description": "Read a hadith in every new Chrome tab. Browse offline hadith collections, follow your local prayer times and Adhan, and count morning and evening adhkar.",
+    "eyebrow": "A CHROME NEW TAB EXTENSION",
+    "heading": "A hadith with every new tab",
+    "intro": "Read one hadith at a time, see when the next prayer begins, and keep your morning and evening adhkar close.",
+    "install": "View on Chrome Web Store",
+    "pending": "Not yet available on the Chrome Web Store.",
+    "featuresLabel": "What you can do",
+    "features": [
+      ["Read and save hadith", "Choose a collection such as Riyad as-Salihin, Sahih al-Bukhari or Sahih Muslim. Search in Arabic or English, expand long hadith, and save favorites."],
+      ["Follow local prayer times", "Select your city, see a live countdown and choose when Adhan should play. Change the calculation method or mute reminders when needed."],
+      ["Keep track of your adhkar", "Read morning, evening and personal adhkar in separate sections. Count repetitions, check today's progress and show or hide English translations."]
+    ],
+    "faqTitle": "Common questions",
+    "faq": [
+      ["What is Hadith Garden?", "It is a Chrome extension that replaces the New Tab page with a hadith, local prayer times, and shortcuts to favorites, adhkar and Hijri events."],
+      ["Does Hadith Garden work offline?", "Yes. The bundled hadith, adhkar and prayer calculations work offline after installation. Links to external references require a connection."],
+      ["Can I read hadith and adhkar in Arabic only?", "Yes. In Appearance settings, turn off English translation. Arabic is the default reading language when the interface is set to Arabic."],
+      ["Do I have to share my location?", "No. Choose a city manually, or click Use my location to let Chrome detect your position. The extension stores the selected location in your Chrome profile for prayer calculations."],
+      ["Which languages does the interface support?", "Arabic, English, French and Turkish. Hadith text and available translations are in Arabic and English."],
+      ["Where can I check the source of a hadith?", "Use View on Sunnah.com beneath the hadith to open its reference. The extension shows source references from the bundled catalogue."]
+    ],
+    "privacy": "Privacy policy",
+    "privacyTitle": "Hadith Garden privacy policy",
+    "privacyInfo": [
+      "Hadith Garden replaces the Chrome New Tab. Your preferences, favorites, reading progress, prayer settings, selected location, reminders, personal adhkar and quick links are stored on your device in your Chrome profile. Imported audio is stored in the profile’s IndexedDB.",
+      "You can select a city manually. Hadith Garden asks Chrome for your location only when you click Use my location. If you save a detected position, its coordinates and nearest-city label stay in the profile until you replace the location.",
+      "Hadith Garden does not include analytics or send your reading activity or location to its content providers. External source links visit those sites; copying and sharing use Chrome’s clipboard or share features.",
+      "The public website is separate from the extension and does not include analytics scripts. The hosting provider may retain its usual request logs."
+    ],
+    "contact": "Report a problem",
+    "home": "Back to Hadith Garden"
+  },
+  "ar": {
+    "brand": "جنة الأحاديث",
+    "title": "جنة الأحاديث: حديث ومواقيت الصلاة والأذكار على كروم",
+    "description": "اقرأ حديثًا عند فتح تبويب جديد في كروم. تصفح كتب الحديث دون إنترنت، وتابع مواقيت الصلاة والأذان وأذكار الصباح والمساء.",
+    "eyebrow": "إضافة للتبويب الجديد في كروم",
+    "heading": "حديث مع كل تبويب جديد",
+    "intro": "اقرأ حديثًا واحدًا، واعرف موعد الصلاة القادمة، وتابع أذكار الصباح والمساء من نفس الصفحة.",
+    "install": "عرض على متجر Chrome الإلكتروني",
+    "pending": "الإضافة ليست متاحة على متجر Chrome الإلكتروني بعد.",
+    "featuresLabel": "ماذا يمكنك أن تفعل؟",
+    "features": [
+      ["اقرأ الأحاديث واحفظها", "اختر كتابًا مثل رياض الصالحين أو صحيح البخاري أو صحيح مسلم. ابحث بالعربية أو الإنجليزية، واقرأ الأحاديث الطويلة كاملة، واحفظها في المفضلة."],
+      ["تابع مواقيت الصلاة في مدينتك", "اختر مدينتك، وتابع العدّ التنازلي للصلاة القادمة وتحكّم في تشغيل الأذان. يمكنك تغيير طريقة الحساب أو كتم التذكيرات."],
+      ["نظّم قراءة الأذكار", "اقرأ أذكار الصباح والمساء وأذكارك الشخصية في أقسام منفصلة. سجّل التكرارات، وتابع تقدمك اليوم، وأظهر الترجمة الإنجليزية أو أخفها."]
+    ],
+    "faqTitle": "أسئلة شائعة",
+    "faq": [
+      ["ما هي جنة الأحاديث؟", "إضافة لكروم تستبدل صفحة التبويب الجديد بحديث ومواقيت الصلاة المحلية، مع وصول سريع إلى المفضلة والأذكار والمناسبات الهجرية."],
+      ["هل تعمل الإضافة دون إنترنت؟", "نعم. تعمل كتب الحديث والأذكار المضمّنة وحساب مواقيت الصلاة دون إنترنت بعد التثبيت. تحتاج روابط المراجع الخارجية إلى اتصال."],
+      ["هل يمكنني قراءة الحديث والأذكار بالعربية فقط؟", "نعم. من إعدادات المظهر، أوقف الترجمة الإنجليزية. عند اختيار الواجهة العربية، يُعرض نص الحديث والأذكار بالعربية افتراضيًا."],
+      ["هل يجب أن أشارك موقعي؟", "لا. يمكنك اختيار المدينة يدويًا، أو الضغط على «استخدم موقعي» ليحدده كروم. تُحفظ بيانات الموقع المختار محليًا في ملفك على كروم لحساب المواقيت."],
+      ["ما اللغات المتاحة؟", "تدعم الواجهة العربية والإنجليزية والفرنسية والتركية. الأحاديث وترجماتها المتاحة بالعربية والإنجليزية."],
+      ["كيف أتحقق من مرجع الحديث؟", "اضغط على «عرض على Sunnah.com» تحت الحديث لفتح مرجعه. تعرض الإضافة المراجع من فهرس الأحاديث المضمّن."]
+    ],
+    "privacy": "سياسة الخصوصية",
+    "privacyTitle": "سياسة خصوصية جنة الأحاديث",
+    "privacyInfo": [
+      "تستبدل الإضافة صفحة التبويب الجديد في كروم. تُحفظ تفضيلاتك ومفضلتك وتقدم القراءة وإعدادات الصلاة والموقع المختار والتذكيرات والأذكار الشخصية والروابط على جهازك في ملف كروم. ويُحفظ الصوت المستورد في قاعدة بيانات IndexedDB داخل الملف.",
+      "يمكنك اختيار المدينة يدويًا. لا تطلب الإضافة من كروم تحديد الموقع إلا عند الضغط على «استخدم موقعي». عند حفظ موقع تم تحديده، تبقى الإحداثيات واسم أقرب مدينة في الملف حتى تغيّر الموقع.",
+      "لا تتضمن الإضافة أدوات تحليلات، ولا ترسل نشاط القراءة أو الموقع إلى مزوّدي المحتوى. يؤدي فتح المراجع الخارجية إلى زيارة مواقعها، ويستخدم النسخ والمشاركة وظائف كروم.",
+      "الموقع العام منفصل عن الإضافة ولا يتضمن برامج تحليلات. قد يحتفظ مزوّد الاستضافة بسجلات الطلبات المعتادة."
+    ],
+    "contact": "الإبلاغ عن مشكلة",
+    "home": "العودة إلى جنة الأحاديث"
+  }
+}

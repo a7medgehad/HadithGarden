@@ -1,48 +1,18 @@
 {
   "manifest_version": 3,
-  "name": "Hadith Garden",
-  "version": "1.1.0",
-  "description": "Replaces your new tab with a serene Islamic theme featuring daily hadith from Riyāḍ al-Ṣāliḥīn, bilingual text & progress tracking.",
-  "permissions": [
-    "storage",
-    "notifications",
-    "alarms"
-  ],
-  "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self';"
-  },
-  "chrome_url_overrides": {
-    "newtab": "newtab.html"
-  },
-  "edge_url_overrides": {
-    "newtab": "newtab.html"
-  },
+  "name": "__MSG_extensionName__",
+  "version": "1.4.8",
+  "default_locale": "en",
+  "minimum_chrome_version": "116",
+  "description": "__MSG_extensionDescription__",
+  "permissions": ["storage", "alarms", "offscreen", "notifications"],
+  "background": {"service_worker": "background.js"},
+  "chrome_url_overrides": {"newtab": "newtab.html"},
   "options_page": "options.html",
-  "background": {
-    "service_worker": "background.js"
-  },
-  "icons": {
-    "16": "icons/icon-16.png",
-    "48": "icons/icon-48.png",
-    "128": "icons/icon-128.png"
-  },
+  "icons": {"16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png"},
   "action": {
-    "default_popup": "options.html",
-    "default_title": "Hadith Garden Tab Settings",
-    "default_icon": {
-      "16": "icons/icon-16.png",
-      "48": "icons/icon-48.png",
-      "128": "icons/icon-128.png"
-    }
-  },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "data/riyadussalihin.json",
-        "data/sahih-bukhari.json", 
-        "icons/*.png"
-      ],
-      "matches": ["chrome-extension://*/*", "edge-extension://*/*"]
-    }
-  ]
+    "default_icon": {"16": "icons/icon-16.png", "24": "icons/icon-24.png", "32": "icons/icon-32.png"},
+    "default_popup": "popup.html",
+    "default_title": "__MSG_extensionName__"
+  }
 }

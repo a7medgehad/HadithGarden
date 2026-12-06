@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hadith Garden</title>
+    <link rel="stylesheet" href="popup.css">
+    <script src="libs/adhan.min.js" defer></script>
+    <script src="libs/timezone.js" defer></script>
+    <script src="prayer.js" defer></script>
+    <script src="library.js" defer></script>
+    <script src="strings.js" defer></script>
+    <script src="popup.js" defer></script>
+</head>
+<body>
+    <header class="hero">
+        <div class="identity">
+            <img src="icons/logo-small.svg" alt="" width="24" height="24">
+            <h1 data-i18n="brand">Hadith Garden</h1>
+            <button type="button" id="settings" data-i18n="settings"></button>
+        </div>
+        <div id="nextSummary" class="next-summary" hidden>
+            <div><p class="eyebrow" data-i18n="nextPrayer"></p><h2><span id="nextName"></span> <time id="nextTime" dir="auto"></time></h2></div>
+            <time id="countdown" class="countdown" dir="ltr"></time>
+        </div>
+        <bdi id="place"></bdi>
+    </header>
+    <main>
+        <p id="empty" role="status" data-i18n="loading"></p>
+        <button type="button" id="chooseLocation" data-i18n="chooseLocation" hidden></button>
+        <section id="planner" data-label="prayerPlan" hidden>
+            <header class="date-row">
+                <button type="button" id="prevDay" class="arrow" data-label="previousDay"><span aria-hidden="true">‹</span></button>
+                <div class="date-title"><strong id="day" aria-live="polite"></strong><time id="date"></time></div>
+                <button type="button" id="nextDay" class="arrow" data-label="nextDay"><span aria-hidden="true">›</span></button>
+            </header>
+            <button type="button" id="today" data-i18n="backToday" hidden></button>
+            <ol id="agenda"></ol>
+            <details>
+                <summary data-i18n="prayerBlocks"></summary>
+                <p class="note" data-i18n="blocksNote"></p>
+                <div class="duration" data-duration="regular"><span data-i18n="regularPrayer"></span><button type="button" data-step="-5">−</button><output></output><button type="button" data-step="5">+</button></div>
+                <div class="duration" data-duration="friday"><span data-i18n="jummah"></span><button type="button" data-step="-5">−</button><output></output><button type="button" data-step="5">+</button></div>
+            </details>
+        </section>
+        <p id="status" role="status" hidden></p>
+    </main>
+    <footer>
+        <button type="button" id="openGarden" data-i18n="openGarden"></button>
+        <div class="audio-actions" id="audioActions" hidden>
+            <button type="button" id="mute" data-i18n="mute"></button>
+            <button type="button" id="stopAdhan" data-i18n="stopAdhan"></button>
+        </div>
+    </footer>
+</body>
+</html>
