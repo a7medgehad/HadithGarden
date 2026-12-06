@@ -18,8 +18,9 @@ const { chromium } = require(process.env.HADITH_PLAYWRIGHT || 'playwright');
         }
         const run = (args, env) => execFileSync(process.execPath, ['scripts/build-site.mjs', ...args],
             { cwd: root, env: { PATH: process.env.PATH, ...env }, stdio: 'pipe' });
-        assert.throws(() => run([], {}));
-        assert.throws(() => run([], { SITE_URL: 'https://garden.test/', STORE_URL: 'https://example.org/detail/incorrect' }));
+        assert.throws(() => run([], {}), /Provide a public HTTPS SITE_URL/);
+        assert.throws(() => run([], { SITE_URL: 'https://garden.test/', STORE_URL: 'https://example.org/detail/incorrect' }),
+            /STORE_URL must be the public Chrome Web Store detail URL/);
         run(['--preview'], {});
         const preview = join(root, 'dist/hadith-garden-site-preview');
         assert.match(await readFile(join(preview, 'ar/index.html'), 'utf8'), /content="noindex"/);
@@ -31,7 +32,7 @@ const { chromium } = require(process.env.HADITH_PLAYWRIGHT || 'playwright');
         assert.match(prelaunch, /Not yet available/);
         assert.doesNotMatch(prelaunch, /chromewebstore.google.com|noindex/);
         const storeUrl = 'https://chromewebstore.google.com/detail/hadith-garden/' + 'a'.repeat(32);
-        run([], { SITE_URL: siteUrl, STORE_URL: storeUrl });
+        run([], { SITE_URL: siteUrl, STORE_URL: storeUrl, STORE_UPDATE_PENDING: 'true' });
         const mime = { '.html':'text/html; charset=utf-8', '.css':'text/css', '.webp':'image/webp',
             '.png':'image/png', '.woff2':'font/woff2', '.jpg':'image/jpeg' };
         server = createServer(async (req, res) => {
@@ -51,6 +52,9 @@ const { chromium } = require(process.env.HADITH_PLAYWRIGHT || 'playwright');
         await page.goto(base);
         assert.equal(await page.locator('html').getAttribute('lang'), 'en');
         assert.equal(await page.locator('.install').getAttribute('href'), storeUrl);
+        assert.match(await page.locator('.release-note').textContent(), /upcoming update/);
+        assert.equal(await page.getByRole('link', { name: 'Report a problem' }).getAttribute('href'),
+            'https://github.com/a7medgehad/HadithGarden/issues');
         assert.equal(await page.locator('#faq + article').count(), 1);
         assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), siteUrl);
         assert.equal(await page.locator('link[hreflang=ar]').getAttribute('href'), siteUrl + 'ar/');
@@ -58,6 +62,7 @@ const { chromium } = require(process.env.HADITH_PLAYWRIGHT || 'playwright');
         await page.screenshot({ path: join(source, 'output/playwright/site-en.png'), fullPage: true });
         await page.getByRole('link', { name: 'العربية', exact: true }).click();
         assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+        assert.equal(await page.locator('.install').getAttribute('href'), storeUrl);
         assert.equal(await page.locator('link[hreflang=en]').getAttribute('href'), siteUrl);
         assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), siteUrl + 'ar/');
         await page.setViewportSize({ width: 320, height: 750 });

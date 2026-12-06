@@ -113,6 +113,8 @@ def dump_records(path):
     with opener(path, "rt", encoding="utf-8") as source:
         for line in source:
             if line.startswith("INSERT INTO `HadithTable` VALUES"):
+                if active or line.strip() != "INSERT INTO `HadithTable` VALUES":
+                    raise ValueError("Unsupported inline or nested HadithTable INSERT")
                 active = True
             elif active and line.startswith("("):
                 row = tuple_values(line)

@@ -11,6 +11,7 @@ if (site.protocol !== 'https:' || site.username || site.password || site.hash ||
 }
 if (!site.pathname.endsWith('/')) site.pathname += '/';
 const store = process.env.STORE_URL ? new URL(process.env.STORE_URL) : null;
+const pendingUpdate = process.env.STORE_UPDATE_PENDING === 'true';
 if (store && (store.origin !== 'https://chromewebstore.google.com' || store.username || store.password ||
     !/^\/detail\/(?:[\w-]+\/)?[a-p]{32}\/?$/.test(store.pathname) || store.search || store.hash)) {
     throw new Error('STORE_URL must be the public Chrome Web Store detail URL without query parameters.');
@@ -21,7 +22,7 @@ const esc = str => String(str).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<':
 const meta = (property, value) => `<meta property="${property}" content="${esc(value)}">`;
 const link = (href, label, attributes = '') => `<a href="${esc(href)}" ${attributes}>${esc(label)}</a>`;
 const pathFor = (lang, page = '') => (lang === 'ar' ? 'ar/' : '') + page;
-const support = 'https://github.com/ahmedgehad/HadithGarden/issues';
+const support = 'https://github.com/a7medgehad/HadithGarden/issues';
 const routes = [];
 
 for (const [lang, c] of Object.entries(copy)) {
@@ -48,6 +49,7 @@ for (const [lang, c] of Object.entries(copy)) {
             : `<main><section class="hero" aria-labelledby="headline"><div>
                 <p class="eyebrow">${esc(c.eyebrow)}</p><h1 id="headline">${esc(c.heading)}</h1><p class="intro">${esc(c.intro)}</p>
                 ${!preview && store ? link(store.href, c.install, 'class="install"') : `<p class="pending">${esc(c.pending)}</p>`}
+                ${!preview && store && pendingUpdate ? `<p class="release-note">${esc(c.pendingUpdate)}</p>` : ''}
                 </div></section><section class="feature-section" aria-labelledby="features"><h2 id="features">${esc(c.featuresLabel)}</h2><div class="features">
                 ${c.features.map(([name, body]) => `<article><h3>${esc(name)}</h3><p>${esc(body)}</p></article>`).join('')}
                 </div></section><section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(c.faqTitle)}</h2>

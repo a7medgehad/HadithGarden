@@ -24,6 +24,14 @@ test('Dubai date and UTC day differ after local midnight and schedule correctly'
     assert.equal(new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Dubai', dateStyle: 'short'}).format(next.time),
         new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Dubai', dateStyle: 'short'}).format(now));
 });
+test('Isha calculated for the previous day remains upcoming after midnight', () => {
+    const engine = new HadeethPrayerEngine({ latitude: 48.8566, longitude: 2.3522, timeZone: 'Europe/Paris' });
+    const now = new Date('2026-06-20T23:06:00Z');
+    const isha = engine.getRawTimes(now, -1).isha;
+    assert.equal(isha.toISOString(), '2026-06-20T23:07:00.000Z');
+    assert.deepEqual(engine.getNextPrayer(now), { name: 'isha', time: isha });
+    assert.equal(engine.getNextPrayer(isha).name, 'fajr');
+});
 test('Daylight saving, Hanafi Asr, zero coordinates, and adjustments', () => {
     const london = { latitude: 51.5, longitude: -.125, timeZone: 'Europe/London' };
     assert.equal(prayerSettings({ latitude: 0, longitude: 0, timeZone:'UTC' }).configured, true);

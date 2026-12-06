@@ -74,6 +74,13 @@ class CatalogTests(unittest.TestCase):
                          "Text Name [Abu]")
         self.assertEqual(catalog.body('Safe<script>Ignore</script>'), 'Safe')
 
+    def test_reject_inline_insert_instead_of_skipping_rows(self):
+        path = self.root / "inline.sql"
+        path.write_text("INSERT INTO `HadithTable` VALUES (1);\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Unsupported inline"):
+            catalog.import_dump(self.db, path)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM hadith").fetchone()[0], 30)
+
     def test_export_orders_books_before_their_local_sequence(self):
         items = [("10", 1, "1268"), ("1", 1, "680"), ("introduction", 2, "2"),
                  ("2", 1, "727"), ("introduction", 1, "1")]

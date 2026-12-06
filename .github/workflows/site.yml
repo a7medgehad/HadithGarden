@@ -24,11 +24,17 @@ jobs:
         env:
           SITE_URL: ${{ vars.SITE_URL || 'https://a7medgehad.github.io/HadithGarden/' }}
           STORE_URL: ${{ vars.STORE_URL }}
+          STORE_UPDATE_PENDING: ${{ vars.STORE_UPDATE_PENDING }}
         run: |
           node --test tests/prayer.test.cjs
+          python3 -m unittest discover -s tests -p '*_test.py'
           node scripts/build-site.mjs
           test -s dist/hadith-garden-site/ar/privacy/index.html
           test -s dist/hadith-garden-site/sitemap.xml
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            test -n "$STORE_URL"
+            grep -F 'class="install"' dist/hadith-garden-site/{index.html,ar/index.html}
+          fi
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         if: github.event_name != 'pull_request'
         with:

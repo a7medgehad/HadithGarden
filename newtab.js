@@ -128,10 +128,11 @@ function showHadith(hadith, reset = true) {
     document.getElementById('reader').dataset.urn = hadith.urn;
 }
 
-function advance(details = {}) {
+function advance(details = {}, useDisplayedHadith = false) {
     const run = async () => {
         try {
             const { action = 'next', ...request } = details;
+            if (useDisplayedHadith) request.from = current?.urn;
             ({ reader, hadith: current } = await send(action, request));
             showHadith(current);
         } catch (error) {
@@ -344,7 +345,8 @@ async function favorites() {
         } catch { feedback(t('error')); }
     });
     actions.append(button(t('import'), () => file.click()), button(t('export'), () => {
-        const blob = new Blob([JSON.stringify({ version: '1.4.0', favorites: reader.favorites }, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify({ version: chrome.runtime.getManifest().version,
+            favorites: reader.favorites }, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url; link.download = 'hadith-garden-favorites.json'; link.click();
@@ -807,8 +809,8 @@ async function share(copyOnly) {
     feedback(t('copied'));
 }
 
-on('next', () => advance({ direction: 'next', from: current?.urn }));
-on('previous', () => advance({ direction: 'previous', from: current?.urn }));
+on('next', () => advance({ direction: 'next' }, true));
+on('previous', () => advance({ direction: 'previous' }, true));
 on('retry', () => advance());
 on('expandHadith', () => {
     expandedHadith = !expandedHadith;
@@ -876,7 +878,7 @@ document.addEventListener('keydown', event => {
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         if (event.target.closest('.reading-text')) return;
         const next = (event.key === 'ArrowRight') !== (lang === 'ar');
-        advance({ direction: next ? 'next' : 'previous', from: current?.urn });
+        advance({ direction: next ? 'next' : 'previous' }, true);
     } else if (event.key === '/') { event.preventDefault(); search(); }
 });
 themeMedia.addEventListener('change', updateTheme);

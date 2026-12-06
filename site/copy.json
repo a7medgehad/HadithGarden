@@ -8,6 +8,7 @@
     "intro": "Read one hadith at a time, see when the next prayer begins, and keep your morning and evening adhkar close.",
     "install": "View on Chrome Web Store",
     "pending": "Not yet available on the Chrome Web Store.",
+    "pendingUpdate": "You can install the current version. Some features below are part of the upcoming update.",
     "featuresLabel": "What you can do",
     "features": [
       ["Read and save hadith", "Choose a collection such as Riyad as-Salihin, Sahih al-Bukhari or Sahih Muslim. Search in Arabic or English, expand long hadith, and save favorites."],
@@ -28,7 +29,7 @@
     "privacyInfo": [
       "Hadith Garden replaces the Chrome New Tab. Your preferences, favorites, reading progress, prayer settings, selected location, reminders, personal adhkar and quick links are stored on your device in your Chrome profile. Imported audio is stored in the profile’s IndexedDB.",
       "You can select a city manually. Hadith Garden asks Chrome for your location only when you click Use my location. If you save a detected position, its coordinates and nearest-city label stay in the profile until you replace the location.",
-      "Hadith Garden does not include analytics or send your reading activity or location to its content providers. External source links visit those sites; copying and sharing use Chrome’s clipboard or share features.",
+      "Hadith Garden does not include analytics or transmit your saved reading history or location. When you open an external source link, your browser requests that specific reference from the provider. Copying and sharing use Chrome’s clipboard or share features.",
       "The public website is separate from the extension and does not include analytics scripts. The hosting provider may retain its usual request logs."
     ],
     "contact": "Report a problem",
@@ -43,6 +44,7 @@
     "intro": "اقرأ حديثًا واحدًا، واعرف موعد الصلاة القادمة، وتابع أذكار الصباح والمساء من نفس الصفحة.",
     "install": "عرض على متجر Chrome الإلكتروني",
     "pending": "الإضافة ليست متاحة على متجر Chrome الإلكتروني بعد.",
+    "pendingUpdate": "يمكنك تثبيت الإصدار الحالي. بعض الميزات الموضّحة أدناه ستتوفر في التحديث القادم.",
     "featuresLabel": "ماذا يمكنك أن تفعل؟",
     "features": [
       ["اقرأ الأحاديث واحفظها", "اختر كتابًا مثل رياض الصالحين أو صحيح البخاري أو صحيح مسلم. ابحث بالعربية أو الإنجليزية، واقرأ الأحاديث الطويلة كاملة، واحفظها في المفضلة."],
@@ -63,7 +65,7 @@
     "privacyInfo": [
       "تستبدل الإضافة صفحة التبويب الجديد في كروم. تُحفظ تفضيلاتك ومفضلتك وتقدم القراءة وإعدادات الصلاة والموقع المختار والتذكيرات والأذكار الشخصية والروابط على جهازك في ملف كروم. ويُحفظ الصوت المستورد في قاعدة بيانات IndexedDB داخل الملف.",
       "يمكنك اختيار المدينة يدويًا. لا تطلب الإضافة من كروم تحديد الموقع إلا عند الضغط على «استخدم موقعي». عند حفظ موقع تم تحديده، تبقى الإحداثيات واسم أقرب مدينة في الملف حتى تغيّر الموقع.",
-      "لا تتضمن الإضافة أدوات تحليلات، ولا ترسل نشاط القراءة أو الموقع إلى مزوّدي المحتوى. يؤدي فتح المراجع الخارجية إلى زيارة مواقعها، ويستخدم النسخ والمشاركة وظائف كروم.",
+      "لا تتضمن الإضافة أدوات تحليلات، ولا ترسل سجل قراءتك المحفوظ أو موقعك. عند فتح مرجع خارجي، يطلب متصفحك هذا المرجع بعينه من مزوّد المحتوى. ويستخدم النسخ والمشاركة وظائف كروم.",
       "الموقع العام منفصل عن الإضافة ولا يتضمن برامج تحليلات. قد يحتفظ مزوّد الاستضافة بسجلات الطلبات المعتادة."
     ],
     "contact": "الإبلاغ عن مشكلة",

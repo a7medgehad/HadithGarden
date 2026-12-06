@@ -47,6 +47,7 @@ h1 { font-size: clamp(2.4rem, 6vw, 5rem); line-height: 1.05; margin: .55rem 0; t
 .install, .pending { width: fit-content; padding: .6rem 1rem; border-radius: .65rem; border: 1px solid #fffa; }
 .install { display: inline-block; background: var(--gold); color: var(--deep); font-weight: 700; text-decoration: none; }
 .pending { font-size: .9rem; background: #0a2c21b0; }
+.release-note { max-width: 43ch; font-size: .9rem; color: var(--gold); }
 .feature-section, .faq, .privacy { margin-block: 2.25rem; }
 h2, h3 { line-height: 1.3; }
 .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
@@ -60,5 +61,6 @@ article p { margin: 0; color: var(--muted); }
 footer { border-block-start: 1px solid var(--line); font-size: .9rem; flex-wrap: wrap; }
 @media (max-width: 680px) {
     .features { grid-template-columns: 1fr; }
-    .hero, [dir="rtl"] .hero { background: linear-gradient(90deg, #0a2c21ef, #0a2c21b9), url(garden.webp) center / cover no-repeat; }
+    .hero { background: linear-gradient(90deg, #0a2c21ef, #0a2c21b9), url(garden.webp) center / cover no-repeat; }
+    [dir="rtl"] .hero { background: linear-gradient(270deg, #0a2c21ef, #0a2c21b9), url(garden.webp) center / cover no-repeat; }
 }

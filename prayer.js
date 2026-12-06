@@ -98,7 +98,7 @@ class HadeethPrayerEngine {
     }
 
     upcoming(date = new Date()) {
-        return [0, 1].flatMap(offset => {
+        return [-1, 0, 1].flatMap(offset => {
             const times = this.getRawTimes(date, offset);
             return PRAYERS.flatMap(name => {
                 const time = times?.[name];
