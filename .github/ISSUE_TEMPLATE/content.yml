@@ -1,0 +1,17 @@
+name: Hadith or translation correction
+description: Flag a content, translation, reference, or grading discrepancy
+body:
+  - type: input
+    id: reference
+    attributes:
+      label: Collection and hadith reference or URN
+      description: Include the published source URL if available
+    validations:
+      required: true
+  - type: textarea
+    id: discrepancy
+    attributes:
+      label: What differs from the source?
+      description: Mention the affected language and provide a reliable reference for comparison
+    validations:
+      required: true
